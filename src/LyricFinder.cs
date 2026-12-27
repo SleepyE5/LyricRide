@@ -22,7 +22,7 @@ namespace LyricRide
         readonly ConfigEntry<bool> online;
         readonly Action<string> log;
 
-        static LyricFinder() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("LyricRide/0.1.0");
+        static LyricFinder() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("LyricRide/0.1.1 (https://github.com/SleepyE5/LyricRide)");
 
         public LyricFinder(string folder, ConfigEntry<bool> online, Action<string> log)
         {
@@ -43,7 +43,7 @@ namespace LyricRide
             if (artist.Length > 0) query += "&artist_name=" + Uri.EscapeDataString(artist);
             var lrc = Pick(await Search(query), title, artist, song.Duration, song.FromGame);
             lrc ??= Pick(await Search("q=" + Uri.EscapeDataString((artist + " " + title).Trim())), title, artist, song.Duration, song.FromGame);
-            if (lrc == null) { log("No timed lyrics found"); return null; }
+            if (lrc == null) { log("No timed lyrics found (length " + song.Duration.ToString("0", CultureInfo.InvariantCulture) + " s)"); return null; }
 
             File.WriteAllText(file, lrc);
             return NullIfEmpty(Lrc.Parse(lrc));
@@ -67,15 +67,24 @@ namespace LyricRide
             foreach (var item in doc.RootElement.EnumerateArray())
             {
                 string lrc = Text(item, "syncedLyrics");
+                bool wordTimed = item.TryGetProperty("hasWordSync", out var sync) && sync.ValueKind == JsonValueKind.True;
+                if (wordTimed)
+                {
+                    var timed = Lyricsfile.ToLrc(Text(item, "lyricsfile"));
+                    if (timed.Length > 0) lrc = timed;
+                    else wordTimed = false;
+                }
                 if (lrc.Length == 0) continue;
                 double length = item.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number ? d.GetDouble() : 0;
                 double gap = duration > 0 ? Math.Abs(length - duration) : 0;
-                if (gap > (strict ? 3 : 8)) continue;
                 double match = Overlap(title, Clean(Text(item, "trackName")));
                 if (match < 0.5) continue;
                 double byArtist = artist.Length > 0 ? Overlap(artist, Text(item, "artistName")) : 0.5;
                 if (artist.Length > 0 && byArtist == 0) continue;
-                double score = gap + (1 - match) * 6 + (1 - byArtist) * 3;
+                // The same song often has versions with a longer outro, and those still line up.
+                bool sameSong = match == 1 && byArtist > 0.5;
+                if (gap > (strict ? 3 : sameSong ? 30 : 8)) continue;
+                double score = gap - (wordTimed ? 2 : 0) + (1 - match) * 6 + (1 - byArtist) * 3;
                 if (score < bestScore) { bestScore = score; best = lrc; }
             }
             return best;

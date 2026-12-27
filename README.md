@@ -28,7 +28,7 @@ Windows shares what Spotify is playing, so there's no login. `media-watcher.ps1`
 
 Found lyrics are saved in `BepInEx/plugins/LyricRide/lyrics`. To use your own, drop in a file named `Artist - Title.lrc`.
 
-Most songs only have timing per line, so the timing of each word is estimated. Files with word timing use the real thing.
+Songs with word timing on lrclib light up exactly as sung. The rest only have timing per line, so each word is estimated.
 
 If no media player is active, the mod follows the song the game itself is playing, as long as the audio clip has a usable name.
 
