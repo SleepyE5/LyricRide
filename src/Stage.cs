@@ -11,7 +11,7 @@ namespace LyricRide
 
     public struct Pose
     {
-        public float X, Y, Z, Scale, Rotation, Alpha, Fill, Glow;
+        public float X, Y, Z, Yaw, Scale, Rotation, Alpha, Fill, Glow;
         public float R, G, B;
     }
 
@@ -88,9 +88,11 @@ namespace LyricRide
         }
 
         // Distances for the in-world look, in metres ahead of the camera.
-        public const float SignDistance = 22f, FarDistance = 75f, WaitDistance = 58f;
+        public const float SignDistance = 15f, FarDistance = 62f, WaitDistance = 42f;
 
         // Same idea as the flat Ride, but the line really travels: it hangs over the road ahead, comes in on its cue and passes overhead.
+        const float Boost = 1.2f;
+
         public bool WorldPose(IReadOnlyList<Line> lines, int li, int wi, WordBox box, float t, out Pose p)
         {
             bool visible = Pose(lines, li, wi, box, t, out p);
@@ -110,9 +112,16 @@ namespace LyricRide
             p.Z = Lerp(p.Z, 1f, exit * exit);
 
             float hit = t < line.Words[wi].Start ? 0 : (float)Math.Exp(-(t - line.Words[wi].Start) * 6f);
-            p.X = box.X;
-            p.Y = Height * (0.175f + HeightOffset) + box.Y + hit * Height * 0.012f;
-            p.Scale = 1f + 0.12f * hit;
+            // Swings round to face you as it arrives, from alternate sides.
+            float turn = t < rushStart ? 1f : 1f - Ease(Clamp((t - rushStart) / Math.Max(0.05f, rush)));
+            p.Yaw = (li % 2 == 0 ? 32f : -32f) * turn;
+            double a = p.Yaw * Math.PI / 180;
+            float across = box.X * Boost;
+            float metres = SignDistance / Height;
+            p.X = across * (float)Math.Cos(a);
+            p.Z = Math.Max(1f, p.Z - across * (float)Math.Sin(a) * metres);
+            p.Y = Height * (0.165f + HeightOffset) + box.Y * Boost + hit * Height * 0.012f;
+            p.Scale = Boost * (1f + 0.12f * hit);
             p.Rotation = 0;
             p.Alpha = appear * (1f - Clamp((exit - 0.55f) / 0.45f)) * Opacity;
             return p.Alpha > 0.01f;

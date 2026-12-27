@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace LyricRide
 {
-    // Experimental: a real canvas in the scene, so trees and bridges can pass in front and the game's bloom applies.
+    // A real canvas in the scene, so trees and bridges can pass in front and the game's bloom applies.
     public class SceneSign
     {
         GameObject root;
@@ -46,7 +46,7 @@ namespace LyricRide
 
         public void Follow(RoadView road)
         {
-            if (root != null) Root.rotation = Quaternion.LookRotation(road.Forward, new Vector3(0f, 1f, 0f));
+            if (root != null) Root.rotation = Quaternion.LookRotation(road.Forward, road.Up);
         }
 
         public void Remove()

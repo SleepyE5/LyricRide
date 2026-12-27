@@ -1,6 +1,6 @@
 # LyricRide
 
-Synced lyrics for [Beat For Speed](https://store.steampowered.com/app/4430260/Beat_For_Speed/). Put Spotify on, start Live Audio, and the words come up the road at you and light up as they're sung.
+Synced lyrics for [Beat For Speed](https://store.steampowered.com/app/4430260/Beat_For_Speed/). Put Spotify on, start Live Audio, and the words hang over the road like neon signs, light up as they're sung and pass overhead.
 
 Early version, tested on game version 1.0.2.
 
@@ -18,7 +18,7 @@ Early version, tested on game version 1.0.2.
 | Ctrl+L | Lyrics on or off |
 | Ctrl+K | Switch style: Ride, Slam, Karaoke |
 | Ctrl+J | Gold or neon colours |
-| Ctrl+O | Lyrics over the road, flat on the screen, or in the scene (experimental) |
+| Ctrl+O | Lyrics in the scene, over the road but always in front, or flat on the screen |
 | Ctrl+Left / Right | Lyrics later or earlier by 100 ms |
 
 Size, height, glow, opacity and font are in `BepInEx/config/sleepye5.lyricride.cfg`, and changes apply while the game runs.

@@ -174,6 +174,7 @@ namespace LyricRide
             word.Lit.Image.fillOrigin = 0;
             if (inWorld)
             {
+                word.Shadow.Image.material = sign.DimMaterial;
                 word.Glow.Image.material = sign.GlowMaterial;
                 word.Dim.Image.material = sign.DimMaterial;
                 word.Lit.Image.material = sign.LitMaterial;
@@ -214,7 +215,7 @@ namespace LyricRide
             float scale = p.Scale * word.Fit;
             float drop = word.Art.Text.Height * 0.04f;
             bool inWorld = metres > 0f;
-            Place(word.Shadow, visible && !inWorld, p, scale, drop * 0.6f, -drop, new Color(0f, 0f, 0f, p.Alpha * 0.55f), 0f);
+            Place(word.Shadow, visible, p, scale, drop * 0.6f, -drop, new Color(0f, 0f, 0f, p.Alpha * (inWorld ? 0.45f : 0.55f)), metres);
             Place(word.Glow, visible && p.Glow > 0.01f, p, scale, 0, 0, new Color(p.R, p.G, p.B, p.Alpha * p.Glow * 0.8f), metres);
             Place(word.Dim, visible && p.Fill < 1f, p, scale, 0, 0, new Color(1f, 1f, 1f, p.Alpha * (inWorld ? 0.6f : 0.8f)), metres);
             Place(word.Lit, visible && p.Fill > 0f, p, scale, 0, 0, new Color(p.R, p.G, p.B, p.Alpha), metres);
@@ -228,9 +229,9 @@ namespace LyricRide
             quad.Image.color = color;
             if (metres > 0f)
             {
-                quad.Rect.localPosition = new Vector3(p.X * metres, p.Y * metres, p.Z);
+                quad.Rect.localPosition = new Vector3((p.X + dx * scale) * metres, (p.Y + dy * scale) * metres, p.Z);
                 quad.Rect.localScale = new Vector3(scale * metres, scale * metres, 1f);
-                quad.Rect.localEulerAngles = new Vector3(0f, 0f, p.Rotation);
+                quad.Rect.localEulerAngles = new Vector3(0f, p.Yaw, p.Rotation);
                 return;
             }
             quad.Rect.anchoredPosition = new Vector2(p.X + dx * scale, p.Y + dy * scale);

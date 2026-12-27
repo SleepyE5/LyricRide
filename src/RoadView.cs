@@ -7,7 +7,7 @@ namespace LyricRide
     // so the lyrics swing and stay level like something standing in the scene.
     public class RoadView
     {
-        const float Smoothing = 0.3f;
+        const float Smoothing = 0.18f, Lean = 0.55f;
 
         Camera camera;
         Vector3 forward;
@@ -37,6 +37,16 @@ namespace LyricRide
             if (length > 0.001f) forward = new Vector3(f.x / length, f.y / length, f.z / length);
         }
 
+        // Leans part of the way with the bike, so corners tilt the text without making it hard to read.
+        public Vector3 Up
+        {
+            get
+            {
+                var c = camera.transform.up;
+                return new Vector3(c.x * Lean, 1f - Lean + c.y * Lean, c.z * Lean);
+            }
+        }
+
         // Fixed when the ride starts, so speed effects on the camera also stretch the text.
         public float MetresPerPixel(float screenHeight)
         {
@@ -49,10 +59,9 @@ namespace LyricRide
         public bool Project(ref Pose p, float width, float height)
         {
             float metres = MetresPerPixel(height);
-            float flat = (float)Math.Sqrt(forward.x * forward.x + forward.z * forward.z);
-            if (flat < 0.01f) return false;
-            var right = new Vector3(forward.z / flat, 0f, -forward.x / flat);
-            var up = new Vector3(-forward.x * forward.y / flat, flat, -forward.z * forward.y / flat);
+            var lean = Up;
+            var right = Normal(Cross(lean, forward));
+            var up = Cross(forward, right);
 
             float x = p.X * metres, y = p.Y * metres, z = p.Z;
             var offset = new Vector3(
@@ -70,6 +79,14 @@ namespace LyricRide
             p.Scale *= metres * focal / depth;
             p.Rotation += (float)(Math.Atan2(Dot(right, cu), Dot(right, cr)) * 180 / Math.PI);
             return Math.Abs(p.X) < width && Math.Abs(p.Y) < height;
+        }
+
+        static Vector3 Cross(Vector3 a, Vector3 b) => new Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+
+        static Vector3 Normal(Vector3 v)
+        {
+            float length = Math.Max(0.0001f, (float)Math.Sqrt(Dot(v, v)));
+            return new Vector3(v.x / length, v.y / length, v.z / length);
         }
 
         static float Dot(Vector3 a, Vector3 b) => a.x * b.x + a.y * b.y + a.z * b.z;
