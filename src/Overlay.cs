@@ -37,7 +37,6 @@ namespace LyricRide
             public WordView[] Words;
             public WordBox[] Boxes;
             public int Uploaded;
-            public Quad Spill;
         }
 
         readonly RectTransform back, front;
@@ -158,8 +157,6 @@ namespace LyricRide
                 }
                 if (view == null) views[i] = view = Begin(lines[i], stage.FontPixels, placement != Placement.Flat);
                 if (!Ready(view, lines[i], stage, ref uploads)) continue;
-                float power = 0f, depth = 0f, half = 0f, centre = 0f;
-                Pose tint = default;
                 for (int w = 0; w < view.Words.Length; w++)
                 {
                     Pose pose;
@@ -176,28 +173,8 @@ namespace LyricRide
                     bool sung = pose.Fill > 0f;
                     if (sung && !word.Sung && pose.Fill < 1f) sparks?.Burst(pose.X * metres, pose.Y * metres, pose.Z - 0.2f, wide, pose);
                     word.Sung = sung;
-                    power += pose.Alpha * (0.25f + 0.75f * pose.Fill) / view.Words.Length;
-                    depth += pose.Z / view.Words.Length;
-                    centre += pose.X * metres / view.Words.Length;
-                    half = Math.Max(half, Math.Abs(pose.X * metres) + wide);
-                    tint = pose;
                 }
-                if (placement == Placement.Scene) DrawSpill(view, power, depth, centre, half, tint);
             }
-        }
-
-        // Light from the sign falling on the road under it.
-        void DrawSpill(LineView view, float power, float depth, float centre, float half, Pose tint)
-        {
-            view.Spill ??= LightQuad();
-            var ground = default(Vector3);
-            bool on = power > 0.02f && depth > 3f && road.Ground(sign.Root.TransformPoint(new Vector3(centre, 0f, depth)), out ground);
-            view.Spill.Object.SetActive(on);
-            if (!on) return;
-            view.Spill.Rect.position = ground;
-            view.Spill.Rect.rotation = Quaternion.LookRotation(new Vector3(0f, -1f, 0f), road.Forward);
-            view.Spill.Rect.localScale = new Vector3(half * 2.6f / LightPixels, 9f / LightPixels, 1f);
-            view.Spill.Image.color = new Color(tint.R, tint.G, tint.B, 0.4f * power);
         }
 
         public void DrawSparks(float dt)
@@ -358,7 +335,6 @@ namespace LyricRide
 
         static void Destroy(LineView view)
         {
-            if (view.Spill != null && view.Spill.Object != null) Object.Destroy(view.Spill.Object);
             if (view.Words == null) return;
             foreach (var word in view.Words) Destroy(word);
         }

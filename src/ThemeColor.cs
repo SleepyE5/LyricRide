@@ -54,27 +54,18 @@ namespace LyricRide
             if (pointer == lastTheme) return;
             lastTheme = pointer;
 
-            var found = ShardColor(theme) ?? Channels(Get(theme, "uiPrimaryColor"));
+            var found = NoteColor(theme) ?? Channels(Get(theme, "uiPrimaryColor"));
             var vivid = Vivid(found);
             Set(vivid ?? Gold);
             Plugin.Logger.LogInfo($"Scene {Get(theme, "themeName")}: colour {Text(found)} -> {Text(target)}");
         }
 
-        // The brightest shard colour belongs to the notes; the rest is scenery.
-        static float[] ShardColor(object theme)
+        static float[] NoteColor(object theme)
         {
-            float[] best = null;
-            float bestLevel = 0.05f;
             if (!(Get(theme, "effectConfigs") is IEnumerable configs)) return null;
             foreach (var config in configs)
-            {
-                if (config == null || Get(config, "shardMaterial") == null) continue;
-                var color = Channels(Get(config, "shardEmissiveColor"));
-                if (color.Max() <= bestLevel) continue;
-                bestLevel = color.Max();
-                best = color;
-            }
-            return best;
+                if (config != null && (string)Get(config, "id") == "cube_material") return Channels(Get(config, "emissiveColor"));
+            return null;
         }
 
         static object Get(object from, string name) => from.GetType().GetProperty(name, Any)?.GetValue(from);
