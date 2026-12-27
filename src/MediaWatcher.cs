@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -11,9 +12,10 @@ namespace LyricRide
     {
         readonly Process process;
         readonly Action<string> warn;
-        volatile Snapshot latest;
+        readonly SongHistory history = new SongHistory();
 
-        class Snapshot { public Song Song; public long At; }
+        // Live Audio plays Spotify back late so it can build the road, usually by 10 seconds.
+        public float Delay { get; private set; }
 
         public MediaWatcher(string script, Action<string> warn)
         {
@@ -40,35 +42,24 @@ namespace LyricRide
             catch (Exception e) { warn("Spotify sync is unavailable: " + e.Message); }
         }
 
-        public Song Current
-        {
-            get
-            {
-                var s = latest;
-                if (s == null) return null;
-                float age = (Stopwatch.GetTimestamp() - s.At) / (float)Stopwatch.Frequency;
-                if (age > 5f) return null;
-                return new Song
-                {
-                    Title = s.Song.Title,
-                    Artist = s.Song.Artist,
-                    Duration = s.Song.Duration,
-                    Playing = s.Song.Playing,
-                    Position = s.Song.Position + (s.Song.Playing ? age : 0)
-                };
-            }
-        }
+        static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+
+        public Song Current => history.At(Now, Delay);
+        public Song Upcoming => history.At(Now, 0);
 
         void Read(string row)
         {
             if (row == null) return;
-            latest = Parse(row) is Song song ? new Snapshot { Song = song, At = Stopwatch.GetTimestamp() } : null;
+            var song = Parse(row, out var delay);
+            Delay = delay;
+            history.Add(song, Now);
         }
 
-        public static Song Parse(string row)
+        public static Song Parse(string row, out float delay)
         {
             var parts = row.Split('\t');
-            if (parts.Length != 5) return null;
+            float.TryParse(parts[parts.Length - 1], NumberStyles.Float, CultureInfo.InvariantCulture, out delay);
+            if (parts.Length != 6) return null;
             if (!double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var position)) return null;
             if (!double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var duration)) return null;
             var song = new Song

@@ -25,13 +25,13 @@ namespace LyricRide
             Opacity = file.Bind("Look", "Opacity", 1f, new ConfigDescription("Text opacity.", new AcceptableValueRange<float>(0.1f, 1f)));
             Height = file.Bind("Look", "Height", 0f, new ConfigDescription("Moves the lyrics up or down, as a fraction of the screen.", new AcceptableValueRange<float>(-0.4f, 0.3f)));
             Font = file.Bind("Look", "Font", "", "Name of an installed font. Empty uses the bundled one.");
-            SpotifyOffset = file.Bind("Timing", "SpotifyOffsetMs", 0, "Added to Spotify's position. Negative shows lyrics later. Ctrl+Left/Right in game.");
+            SpotifyOffset = file.Bind("Timing", "SpotifyOffsetMs", 0, "Fine tuning on top of the Live Audio delay, which is handled automatically. Negative shows lyrics later. Ctrl+Left/Right in game.");
             GameOffset = file.Bind("Timing", "GameOffsetMs", 0, "Same, for songs played by the game itself.");
             Online = file.Bind("Lyrics", "SearchOnline", true, "Look up timed lyrics on lrclib.net. Sends only the song title and artist.");
         }
     }
 
-    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.1.1")]
+    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.2.0")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource Logger;

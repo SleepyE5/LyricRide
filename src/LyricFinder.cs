@@ -32,7 +32,17 @@ namespace LyricRide
             Directory.CreateDirectory(folder);
         }
 
-        public Task<List<Line>> Find(Song song) => Task.Run(async () =>
+        readonly Dictionary<string, Task<List<Line>>> searches = new Dictionary<string, Task<List<Line>>>();
+
+        // Safe to call ahead of time; the same song is only looked up once.
+        public Task<List<Line>> Find(Song song)
+        {
+            if (searches.TryGetValue(song.Key, out var known) && !known.IsFaulted) return known;
+            if (searches.Count > 50) searches.Clear();
+            return searches[song.Key] = Task.Run(() => Search(song));
+        }
+
+        async Task<List<Line>> Search(Song song)
         {
             string title = Clean(song.Title), artist = song.Artist.Split(new[] { ',', ';' })[0].Trim();
             string file = Path.Combine(folder, SafeName((artist.Length > 0 ? artist + " - " : "") + title) + ".lrc");
@@ -41,17 +51,17 @@ namespace LyricRide
 
             var query = "track_name=" + Uri.EscapeDataString(title);
             if (artist.Length > 0) query += "&artist_name=" + Uri.EscapeDataString(artist);
-            var lrc = Pick(await Search(query), title, artist, song.Duration, song.FromGame);
-            lrc ??= Pick(await Search("q=" + Uri.EscapeDataString((artist + " " + title).Trim())), title, artist, song.Duration, song.FromGame);
+            var lrc = Pick(await Request(query), title, artist, song.Duration, song.FromGame);
+            lrc ??= Pick(await Request("q=" + Uri.EscapeDataString((artist + " " + title).Trim())), title, artist, song.Duration, song.FromGame);
             if (lrc == null) { log("No timed lyrics found (length " + song.Duration.ToString("0", CultureInfo.InvariantCulture) + " s)"); return null; }
 
             File.WriteAllText(file, lrc);
             return NullIfEmpty(Lrc.Parse(lrc));
-        });
+        }
 
         static List<Line> NullIfEmpty(List<Line> lines) => lines.Count == 0 ? null : lines;
 
-        static async Task<string> Search(string query)
+        static async Task<string> Request(string query)
         {
             using var reply = await Http.GetAsync("https://lrclib.net/api/search?" + query);
             reply.EnsureSuccessStatusCode();

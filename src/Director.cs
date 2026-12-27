@@ -17,7 +17,8 @@ namespace LyricRide
         readonly SongClock clock = new SongClock();
         Overlay overlay;
 
-        string songKey = "";
+        string songKey = "", upcomingKey = "";
+        float delay;
         Task<List<Line>> search;
         List<Line> lines;
         bool hidden, fromSpotify;
@@ -35,6 +36,14 @@ namespace LyricRide
             overlay ??= new Overlay();
             ApplyLook();
             HandleKeys();
+
+            var next = media.Upcoming;
+            if (next != null && next.Key != upcomingKey) { upcomingKey = next.Key; finder.Find(next); }
+            if (media.Delay != delay)
+            {
+                delay = media.Delay;
+                Plugin.Logger.LogInfo("Live Audio delay: " + delay + " s");
+            }
 
             var song = CurrentSong();
             if (song != null)

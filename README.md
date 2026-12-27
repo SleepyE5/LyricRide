@@ -2,7 +2,7 @@
 
 Synced lyrics for [Beat For Speed](https://store.steampowered.com/app/4430260/Beat_For_Speed/). Put Spotify on, start Live Audio, and the words come up the road at you and light up as they're sung.
 
-Early version. Written against game version 1.0.2 and not yet tested in game.
+Early version, tested on game version 1.0.2.
 
 ## Install
 
@@ -31,6 +31,8 @@ Found lyrics are saved in `BepInEx/plugins/LyricRide/lyrics`. To use your own, d
 Songs with word timing on lrclib light up exactly as sung. The rest only have timing per line, so each word is estimated.
 
 If no media player is active, the mod follows the song the game itself is playing, as long as the audio clip has a usable name.
+
+Live Audio plays Spotify back about 10 seconds late so it can build the road. The mod reads that delay from the game's audio router and follows what you hear.
 
 ## Build
 
