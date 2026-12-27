@@ -31,7 +31,7 @@ namespace LyricRide
         }
     }
 
-    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.2.0")]
+    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.2.1")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource Logger;

@@ -13,6 +13,7 @@ namespace LyricRide
         readonly MediaWatcher media;
         readonly GameAudio gameAudio = new GameAudio();
         readonly Hotkeys keys = new Hotkeys();
+        readonly RideState ride = new RideState();
         readonly Stage stage = new Stage();
         readonly SongClock clock = new SongClock();
         Overlay overlay;
@@ -36,6 +37,7 @@ namespace LyricRide
             overlay ??= new Overlay();
             ApplyLook();
             HandleKeys();
+            ride.Update();
 
             var next = media.Upcoming;
             if (next != null && next.Key != upcomingKey) { upcomingKey = next.Key; finder.Find(next); }
@@ -56,7 +58,7 @@ namespace LyricRide
             if (search != null && search.IsCompleted) FinishSearch();
 
             float offset = (fromSpotify ? settings.SpotifyOffset.Value : settings.GameOffset.Value) / 1000f;
-            overlay.Draw(stage, hidden ? null : lines, clock.Now + offset, dt);
+            overlay.Draw(stage, hidden || !ride.Riding ? null : lines, clock.Now + offset, dt);
         }
 
         Song CurrentSong()
@@ -86,7 +88,7 @@ namespace LyricRide
             if (search.IsFaulted) Plugin.Logger.LogWarning("Lyric search failed: " + search.Exception.GetBaseException().Message);
             else lines = search.Result;
             search = null;
-            if (lines == null && fromSpotify) overlay.Toast("No timed lyrics for this song");
+            if (lines == null && fromSpotify && ride.Riding) overlay.Toast("No timed lyrics for this song");
         }
 
         void ApplyLook()
