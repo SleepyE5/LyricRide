@@ -10,7 +10,7 @@ namespace LyricRide
 
     public struct Pose
     {
-        public float X, Y, Scale, Rotation, Alpha, Fill, Glow;
+        public float X, Y, Z, Scale, Rotation, Alpha, Fill, Glow;
         public float R, G, B;
     }
 
@@ -68,9 +68,7 @@ namespace LyricRide
         {
             p = default;
             var line = lines[li];
-            float leave = line.End + 0.35f;
-            if (li + 1 < lines.Count) leave = Math.Max(line.End - 0.1f, Math.Min(leave, lines[li + 1].Start - 0.12f));
-
+            float leave = Leave(lines, li);
             var w = line.Words[wi];
             p.Fill = Clamp((t - w.Start) / Math.Max(0.05f, Math.Min(w.End - w.Start, 0.6f)));
             float hit = t < w.Start ? 0 : (float)Math.Exp(-(t - w.Start) * 6f);
@@ -86,6 +84,44 @@ namespace LyricRide
             p.Y += HeightOffset * Height;
             p.Alpha *= Opacity;
             return visible && p.Alpha > 0.01f;
+        }
+
+        // Distances for the in-world look, in metres ahead of the camera.
+        public const float SignDistance = 22f, FarDistance = 75f, WaitDistance = 58f;
+
+        // Same idea as Ride, but the line really travels: it hangs over the road ahead, comes in on its cue and passes overhead.
+        public bool WorldPose(IReadOnlyList<Line> lines, int li, int wi, WordBox box, float t, out Pose p)
+        {
+            bool visible = Pose(lines, li, wi, box, t, out p);
+            p.Z = SignDistance;
+            if (Style != Style.Ride) return visible;
+
+            var line = lines[li];
+            float leave = Leave(lines, li);
+            float shown = li == 0 ? line.Start - 3f : Math.Max(lines[li - 1].Start - 0.05f, line.Start - 4f);
+            if (t < shown || t > leave + 0.6f) return false;
+
+            float rush = Math.Min(0.6f, (line.Start - shown) * 0.7f), rushStart = line.Start - rush;
+            float appear = Clamp((t - shown) / 0.5f), exit = Clamp((t - leave) / 0.6f);
+            if (t < rushStart) p.Z = Lerp(FarDistance, WaitDistance, Clamp((t - shown) / Math.Max(0.1f, rushStart - shown)));
+            else p.Z = Lerp(WaitDistance, SignDistance, Ease(Clamp((t - rushStart) / Math.Max(0.05f, rush))));
+            if (t > line.Start) p.Z -= 3f * Clamp((t - line.Start) / Math.Max(1f, leave - line.Start));
+            p.Z = Lerp(p.Z, 1f, exit * exit);
+
+            float hit = t < line.Words[wi].Start ? 0 : (float)Math.Exp(-(t - line.Words[wi].Start) * 6f);
+            p.X = box.X;
+            p.Y = Height * (0.175f + HeightOffset) + box.Y + hit * Height * 0.012f;
+            p.Scale = 1f + 0.12f * hit;
+            p.Rotation = 0;
+            p.Alpha = appear * (1f - Clamp((exit - 0.55f) / 0.45f)) * Opacity;
+            return p.Alpha > 0.01f;
+        }
+
+        static float Leave(IReadOnlyList<Line> lines, int li)
+        {
+            float leave = lines[li].End + 0.35f;
+            if (li + 1 < lines.Count) leave = Math.Max(lines[li].End - 0.1f, Math.Min(leave, lines[li + 1].Start - 0.12f));
+            return leave;
         }
 
         // Next line waits small near the horizon, then rushes the camera and flies past once sung.

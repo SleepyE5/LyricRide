@@ -16,7 +16,7 @@ namespace LyricRide
     public class Line
     {
         public float Start, End;
-        public bool IsCountdown;
+        public bool IsCountdown, WordTimed;
         public List<Word> Words = new List<Word>();
         public string Text => string.Concat(Words.Select(w => (w.SpaceBefore ? " " : "") + w.Text));
     }
@@ -64,6 +64,7 @@ namespace LyricRide
             var stamps = WordStamp.Matches(body);
             if (stamps.Count > 0)
             {
+                line.WordTimed = true;
                 bool space = false;
                 for (int i = 0; i < stamps.Count; i++)
                 {
@@ -86,7 +87,8 @@ namespace LyricRide
             float natural = words.Sum(Weight) * 0.085f + 0.35f;
             line.End = Math.Max(start + 0.2f, Math.Min(next - 0.05f, start + Math.Max(natural, (next - start) * 0.8f)));
             line.End = Math.Min(line.End, start + natural * 1.8f);
-            Spread(words, start, line.End);
+            // Only the line is timed, so light it as a whole instead of guessing at words.
+            Spread(words, start, Math.Min(line.End, start + 0.35f));
             line.Words = words;
             return line;
         }

@@ -65,7 +65,7 @@ namespace LyricRide
         public static string PreferredFont = "";
         public static string BundledFontFile;
 
-        public static WordArt Draw(string text, float em)
+        public static WordArt Draw(string text, float em, bool neon = false)
         {
             lock (Gate)
             {
@@ -94,7 +94,7 @@ namespace LyricRide
                     int h = (int)Math.Ceiling(em * 1.5f) + pad * 2;
                     float dx = pad - ink.X, dy = pad;
 
-                    var face = Render(path, w, h, dx, dy, em * 0.08f, 0xC00A0A10, 0xFFFFFFFF);
+                    var face = Render(path, w, h, dx, dy, em * (neon ? 0.03f : 0.08f), neon ? 0x60FFFFFFu : 0xC00A0A10u, 0xFFFFFFFF);
                     var glow = Glow(Render(path, w, h, dx, dy, em * 0.05f, 0xFFFFFFFF, 0xFFFFFFFF), Math.Max(1, (int)(em / 26f)));
                     return new WordArt { Text = face, Glow = glow, InkWidth = ink.W };
                 }

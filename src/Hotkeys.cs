@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace LyricRide
 {
-    public enum Hotkey { None, Toggle, Style, Palette, Later, Earlier }
+    public enum Hotkey { None, Toggle, Style, Palette, World, Later, Earlier }
 
     // Read through Windows so it works whichever input system the game uses.
     public class Hotkeys
@@ -13,8 +13,8 @@ namespace LyricRide
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
 
         const int Ctrl = 0x11;
-        static readonly int[] Keys = { 'L', 'K', 'J', 0x25, 0x27 };
-        static readonly Hotkey[] Actions = { Hotkey.Toggle, Hotkey.Style, Hotkey.Palette, Hotkey.Later, Hotkey.Earlier };
+        static readonly int[] Keys = { 'L', 'K', 'J', 'O', 0x25, 0x27 };
+        static readonly Hotkey[] Actions = { Hotkey.Toggle, Hotkey.Style, Hotkey.Palette, Hotkey.World, Hotkey.Later, Hotkey.Earlier };
         readonly bool[] held = new bool[Keys.Length];
 
         public Hotkey Read()

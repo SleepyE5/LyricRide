@@ -4,6 +4,7 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
+using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 
 namespace LyricRide
@@ -12,27 +13,29 @@ namespace LyricRide
     {
         public ConfigEntry<Style> Style;
         public ConfigEntry<Palette> Palette;
-        public ConfigEntry<float> Size, Opacity, Height;
+        public ConfigEntry<float> Size, Opacity, Height, Glow;
         public ConfigEntry<int> SpotifyOffset, GameOffset;
         public ConfigEntry<string> Font;
-        public ConfigEntry<bool> Online, EnglishOnly;
+        public ConfigEntry<bool> InWorld, Online, EnglishOnly;
 
         public Settings(ConfigFile file)
         {
             Style = file.Bind("Look", "Style", LyricRide.Style.Ride, "Ride, Slam or Karaoke. Ctrl+K switches in game.");
+            InWorld = file.Bind("Look", "InWorld", true, "Hang the lyrics over the road inside the game. Off draws them flat on the screen. Ctrl+O switches in game.");
+            Glow = file.Bind("Look", "Glow", 2.2f, new ConfigDescription("Brightness of sung words in the world.", new AcceptableValueRange<float>(1f, 8f)));
             Palette = file.Bind("Look", "Palette", LyricRide.Palette.Gold, "Gold matches the combo counter. Neon changes colour every line.");
             Size = file.Bind("Look", "Size", 1f, new ConfigDescription("Text size.", new AcceptableValueRange<float>(0.5f, 2f)));
             Opacity = file.Bind("Look", "Opacity", 1f, new ConfigDescription("Text opacity.", new AcceptableValueRange<float>(0.1f, 1f)));
             Height = file.Bind("Look", "Height", 0f, new ConfigDescription("Moves the lyrics up or down, as a fraction of the screen.", new AcceptableValueRange<float>(-0.4f, 0.3f)));
             Font = file.Bind("Look", "Font", "", "Name of an installed font. Empty uses the bundled one.");
-            SpotifyOffset = file.Bind("Timing", "SpotifyOffsetMs", 0, "Fine tuning on top of the Live Audio delay, which is handled automatically. Negative shows lyrics later. Ctrl+Left/Right in game.");
+            SpotifyOffset = file.Bind("Timing", "SpotifyOffsetMs", -1500, "Fine tuning on top of the Live Audio delay, which is handled automatically. Negative shows lyrics later. Ctrl+Left/Right in game.");
             GameOffset = file.Bind("Timing", "GameOffsetMs", 0, "Same, for songs played by the game itself.");
             EnglishOnly = file.Bind("Lyrics", "EnglishOnly", true, "Skip lyrics that are not in English.");
-            Online = file.Bind("Lyrics", "SearchOnline", true, "Look up timed lyrics on lrclib.net. Sends only the song title and artist.");
+            Online = file.Bind("Lyrics", "SearchOnline", true, "Look up timed lyrics on Unison, LastWave and lrclib. Sends only the song title, artist and length.");
         }
     }
 
-    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.3.0")]
+    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.4.0")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource Logger;
@@ -45,7 +48,7 @@ namespace LyricRide
             var settings = new Settings(Config);
             TextRaster.BundledFontFile = Path.Combine(folder, "LyricRideSans.ttf");
             TextRaster.PreferredFont = settings.Font.Value ?? "";
-            Director = new Director(settings, folder);
+            Director = new Director(settings, Config, folder);
             AddComponent<Ticker>();
             Log.LogInfo("LyricRide ready");
         }
@@ -66,7 +69,19 @@ namespace LyricRide
         void Update()
         {
             if (failures > 5) return;
-            try { Plugin.Director.Tick(); }
+            Run(Plugin.Director.Tick);
+        }
+
+        void LateUpdate()
+        {
+            if (failures > 5) return;
+            Run(Plugin.Director.LateTick);
+        }
+
+        [HideFromIl2Cpp]
+        void Run(Action step)
+        {
+            try { step(); }
             catch (Exception e)
             {
                 Plugin.Logger.LogError(e);

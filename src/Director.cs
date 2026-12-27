@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using BepInEx.Configuration;
 using UnityEngine;
 
 namespace LyricRide
@@ -9,6 +10,7 @@ namespace LyricRide
     public class Director : IDisposable
     {
         readonly Settings settings;
+        readonly ConfigFile config;
         readonly LyricFinder finder;
         readonly MediaWatcher media;
         readonly GameAudio gameAudio = new GameAudio();
@@ -23,9 +25,12 @@ namespace LyricRide
         Task<List<Line>> search;
         List<Line> lines;
         bool hidden, fromSpotify;
+        float nextConfigCheck;
+        DateTime configTime;
 
-        public Director(Settings settings, string folder)
+        public Director(Settings settings, ConfigFile config, string folder)
         {
+            this.config = config;
             this.settings = settings;
             finder = new LyricFinder(Path.Combine(folder, "lyrics"), Path.Combine(folder, "cache"), settings.Online, settings.EnglishOnly, Plugin.Logger.LogInfo);
             media = new MediaWatcher(Path.Combine(folder, "media-watcher.ps1"), Plugin.Logger.LogWarning);
@@ -91,8 +96,22 @@ namespace LyricRide
             if (lines == null && fromSpotify && ride.Riding) overlay.Toast(settings.EnglishOnly.Value ? "No timed English lyrics for this song" : "No timed lyrics for this song");
         }
 
+        public void LateTick() => overlay?.FollowCamera(Time.unscaledDeltaTime);
+
+        // Lets the settings file be edited while the game runs.
+        void ReloadConfig()
+        {
+            if (Time.unscaledTime < nextConfigCheck) return;
+            nextConfigCheck = Time.unscaledTime + 1f;
+            var written = File.GetLastWriteTimeUtc(config.ConfigFilePath);
+            if (configTime != default && written != configTime) config.Reload();
+            configTime = written;
+        }
+
         void ApplyLook()
         {
+            ReloadConfig();
+            overlay.SetWorld(settings.InWorld.Value && ride.Riding, settings.Glow.Value);
             stage.Style = settings.Style.Value;
             stage.Palette = settings.Palette.Value;
             stage.Opacity = settings.Opacity.Value;
@@ -119,6 +138,10 @@ namespace LyricRide
                 case Hotkey.Palette:
                     settings.Palette.Value = settings.Palette.Value == Palette.Gold ? Palette.Neon : Palette.Gold;
                     overlay.Toast("Colour: " + settings.Palette.Value);
+                    break;
+                case Hotkey.World:
+                    settings.InWorld.Value = !settings.InWorld.Value;
+                    overlay.Toast(settings.InWorld.Value ? "Lyrics in the world" : "Lyrics on the screen");
                     break;
                 case Hotkey.Later: Shift(-100); break;
                 case Hotkey.Earlier: Shift(100); break;

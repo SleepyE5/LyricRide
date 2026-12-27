@@ -39,6 +39,8 @@ namespace LyricRide
         }
 
         readonly RectTransform back, front;
+        readonly WorldSign sign = new WorldSign();
+        bool world;
         readonly Dictionary<int, LineView> views = new Dictionary<int, LineView>();
         List<Line> current;
         WordView toast;
@@ -56,6 +58,21 @@ namespace LyricRide
             canvas.sortingOrder = 30000;
             back = Layer("Back", root.transform);
             front = Layer("Front", root.transform);
+        }
+
+        public void SetWorld(bool on, float glow)
+        {
+            sign.Glow = glow;
+            on = on && sign.Ready();
+            if (on == world && !(world && sign.Lost)) return;
+            Clear();
+            world = on;
+            if (!on) sign.Remove();
+        }
+
+        public void FollowCamera(float dt)
+        {
+            if (world) sign.Follow(dt);
         }
 
         static RectTransform Layer(string name, Transform parent)
@@ -95,20 +112,21 @@ namespace LyricRide
                     if (view != null) { Destroy(view); views.Remove(i); }
                     continue;
                 }
-                if (view == null) views[i] = view = Begin(lines[i], stage.FontPixels);
+                if (view == null) views[i] = view = Begin(lines[i], stage.FontPixels, world);
                 if (!Ready(view, lines[i], stage, ref uploads)) continue;
                 for (int w = 0; w < view.Words.Length; w++)
                 {
-                    bool visible = stage.Pose(lines, i, w, view.Boxes[w], now, out var pose);
-                    Show(view.Words[w], pose, visible);
+                    Pose pose;
+                    bool visible = world ? stage.WorldPose(lines, i, w, view.Boxes[w], now, out pose) : stage.Pose(lines, i, w, view.Boxes[w], now, out pose);
+                    Show(view.Words[w], pose, visible, world ? sign.MetresPerPixel(stage.Height) : 0f);
                 }
             }
         }
 
-        static LineView Begin(Line line, float em)
+        static LineView Begin(Line line, float em, bool neon)
         {
             var words = line.Words.Select(w => w.Text).ToArray();
-            return new LineView { Drawing = Task.Run(() => words.Select(w => TextRaster.Draw(w, em)).ToArray()) };
+            return new LineView { Drawing = Task.Run(() => words.Select(w => TextRaster.Draw(w, em, neon)).ToArray()) };
         }
 
         bool Ready(LineView view, Line line, Stage stage, ref int uploads)
@@ -124,24 +142,32 @@ namespace LyricRide
             }
             while (view.Uploaded < view.Words.Length && uploads > 0)
             {
-                Upload(view.Words[view.Uploaded++]);
+                Upload(view.Words[view.Uploaded++], world);
                 uploads--;
             }
             return view.Uploaded == view.Words.Length;
         }
 
-        void Upload(WordView word)
+        void Upload(WordView word, bool inWorld)
         {
+            var under = inWorld ? sign.Root : back;
+            var over = inWorld ? sign.Root : front;
             var text = MakeSprite(word.Art.Text, word);
             var glow = MakeSprite(word.Art.Glow, word);
             float w = word.Art.Text.Width, h = word.Art.Text.Height;
-            word.Shadow = MakeQuad(glow, w, h, back);
-            word.Glow = MakeQuad(glow, w, h, back);
-            word.Dim = MakeQuad(text, w, h, front);
-            word.Lit = MakeQuad(text, w, h, front);
+            word.Shadow = MakeQuad(glow, w, h, under);
+            word.Glow = MakeQuad(glow, w, h, under);
+            word.Dim = MakeQuad(text, w, h, over);
+            word.Lit = MakeQuad(text, w, h, over);
             word.Lit.Image.type = Image.Type.Filled;
             word.Lit.Image.fillMethod = Image.FillMethod.Horizontal;
             word.Lit.Image.fillOrigin = 0;
+            if (inWorld)
+            {
+                word.Glow.Image.material = sign.GlowMaterial;
+                word.Dim.Image.material = sign.DimMaterial;
+                word.Lit.Image.material = sign.LitMaterial;
+            }
             word.Art.Text.Bgra = word.Art.Glow.Bgra = null;
         }
 
@@ -171,26 +197,34 @@ namespace LyricRide
             return new Quad { Object = o, Rect = rect, Image = image };
         }
 
-        static void Show(WordView word, Pose p, bool visible)
+        static void Show(WordView word, Pose p, bool visible, float metres = 0f)
         {
             float ink = word.Art.InkWidth, width = word.Art.Text.Width;
             float scale = p.Scale * word.Fit;
             float drop = word.Art.Text.Height * 0.04f;
-            Place(word.Shadow, visible, p, scale, drop * 0.6f, -drop, new Color(0f, 0f, 0f, p.Alpha * 0.55f));
-            Place(word.Glow, visible && p.Glow > 0.01f, p, scale, 0, 0, new Color(p.R, p.G, p.B, p.Alpha * p.Glow * 0.8f));
-            Place(word.Dim, visible && p.Fill < 1f, p, scale, 0, 0, new Color(1f, 1f, 1f, p.Alpha * 0.8f));
-            Place(word.Lit, visible && p.Fill > 0f, p, scale, 0, 0, new Color(p.R, p.G, p.B, p.Alpha));
+            bool inWorld = metres > 0f;
+            Place(word.Shadow, visible && !inWorld, p, scale, drop * 0.6f, -drop, new Color(0f, 0f, 0f, p.Alpha * 0.55f), 0f);
+            Place(word.Glow, visible && p.Glow > 0.01f, p, scale, 0, 0, new Color(p.R, p.G, p.B, p.Alpha * p.Glow * 0.8f), metres);
+            Place(word.Dim, visible && p.Fill < 1f, p, scale, 0, 0, new Color(1f, 1f, 1f, p.Alpha * (inWorld ? 0.6f : 0.8f)), metres);
+            Place(word.Lit, visible && p.Fill > 0f, p, scale, 0, 0, new Color(p.R, p.G, p.B, p.Alpha), metres);
             if (visible) word.Lit.Image.fillAmount = p.Fill >= 1f ? 1f : ((width - ink) / 2 + ink * p.Fill) / width;
         }
 
-        static void Place(Quad quad, bool visible, Pose p, float scale, float dx, float dy, Color color)
+        static void Place(Quad quad, bool visible, Pose p, float scale, float dx, float dy, Color color, float metres)
         {
             quad.Object.SetActive(visible);
             if (!visible) return;
+            quad.Image.color = color;
+            if (metres > 0f)
+            {
+                quad.Rect.localPosition = new Vector3(p.X * metres, p.Y * metres, p.Z);
+                quad.Rect.localScale = new Vector3(scale * metres, scale * metres, 1f);
+                quad.Rect.localEulerAngles = new Vector3(0f, 0f, p.Rotation);
+                return;
+            }
             quad.Rect.anchoredPosition = new Vector2(p.X + dx * scale, p.Y + dy * scale);
             quad.Rect.localScale = new Vector3(scale, scale, 1f);
             quad.Rect.localEulerAngles = new Vector3(0f, 0f, p.Rotation);
-            quad.Image.color = color;
         }
 
         void DrawToast(Stage stage, float dt)
@@ -206,7 +240,7 @@ namespace LyricRide
             {
                 if (toast != null) Destroy(toast);
                 toast = new WordView { Art = toastDrawing.Result };
-                Upload(toast);
+                Upload(toast, false);
                 toastDrawing = null;
             }
             if (toast == null) return;
@@ -225,7 +259,7 @@ namespace LyricRide
         static void Destroy(WordView word)
         {
             foreach (var quad in new[] { word.Shadow, word.Glow, word.Dim, word.Lit })
-                if (quad != null) Object.Destroy(quad.Object);
+                if (quad != null && quad.Object != null) Object.Destroy(quad.Object);
             foreach (var o in word.Owned) Object.Destroy(o);
             word.Owned.Clear();
         }

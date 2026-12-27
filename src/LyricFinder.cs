@@ -22,7 +22,7 @@ namespace LyricRide
         readonly ConfigEntry<bool> online, englishOnly;
         readonly Action<string> log;
 
-        static LyricFinder() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("LyricRide/0.1.1 (https://github.com/SleepyE5/LyricRide)");
+        static LyricFinder() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("LyricRide/0.4.0 (https://github.com/SleepyE5/LyricRide)");
 
         public LyricFinder(string folder, string cache, ConfigEntry<bool> online, ConfigEntry<bool> englishOnly, Action<string> log)
         {
@@ -61,15 +61,52 @@ namespace LyricRide
             }
             if (!online.Value) return null;
 
+            var words = await WordTimed(title, artist, song.Duration);
+            if (words != null)
+            {
+                File.WriteAllText(file, words);
+                return NullIfEmpty(Lrc.Parse(words));
+            }
+
             var query = "track_name=" + Uri.EscapeDataString(title);
             if (artist.Length > 0) query += "&artist_name=" + Uri.EscapeDataString(artist);
             var lrc = Pick(await Request(query), title, artist, song.Duration, song.FromGame, englishOnly.Value);
             lrc ??= Pick(await Request("q=" + Uri.EscapeDataString((artist + " " + title).Trim())), title, artist, song.Duration, song.FromGame, englishOnly.Value);
             if (lrc == null) { log("No matching timed lyrics (length " + song.Duration.ToString("0", CultureInfo.InvariantCulture) + " s)"); return null; }
 
-            log("Lyrics found for a " + song.Duration.ToString("0", CultureInfo.InvariantCulture) + " s track");
+            log("Lyrics from lrclib for a " + song.Duration.ToString("0", CultureInfo.InvariantCulture) + " s track");
             File.WriteAllText(file, lrc);
             return NullIfEmpty(Lrc.Parse(lrc));
+        }
+
+        async Task<string> WordTimed(string title, string artist, float duration)
+        {
+            if (artist.Length == 0 || duration <= 0) return null;
+            string t = Uri.EscapeDataString(title), a = Uri.EscapeDataString(artist);
+            string seconds = duration.ToString("0", CultureInfo.InvariantCulture);
+            var unison = await Try("Unison", $"https://unison.betterlyrics.org/lyrics?song={t}&artist={a}&duration={seconds}", title, artist, true);
+            return unison ?? await Try("LastWave", $"https://clashgram.org/v1/lyrics?title={t}&artist={a}&duration={seconds}&tolerance=3", title, artist, false);
+        }
+
+        async Task<string> Try(string source, string url, string title, string artist, bool isUnison)
+        {
+            try
+            {
+                using var reply = await Http.GetAsync(url);
+                if (!reply.IsSuccessStatusCode) return null;
+                var json = await reply.Content.ReadAsStringAsync();
+                string foundTitle, foundArtist;
+                var lrc = isUnison ? WordSources.FromUnison(json, out foundTitle, out foundArtist) : WordSources.FromLastwave(json, out foundTitle, out foundArtist);
+                if (lrc.Length == 0 || Overlap(title, Clean(foundTitle)) < 0.5 || Overlap(artist, foundArtist) == 0) return null;
+                if (englishOnly.Value && !English.Is(lrc)) return null;
+                log("Word-timed lyrics from " + source);
+                return lrc;
+            }
+            catch (Exception e)
+            {
+                log(source + " is unavailable: " + e.GetBaseException().Message);
+                return null;
+            }
         }
 
         static List<Line> NullIfEmpty(List<Line> lines) => lines.Count == 0 ? null : lines;

@@ -18,17 +18,18 @@ Early version, tested on game version 1.0.2.
 | Ctrl+L | Lyrics on or off |
 | Ctrl+K | Switch style: Ride, Slam, Karaoke |
 | Ctrl+J | Gold or neon colours |
+| Ctrl+O | Lyrics in the world or flat on the screen |
 | Ctrl+Left / Right | Lyrics later or earlier by 100 ms |
 
-Size, height, opacity and font are in `BepInEx/config/sleepye5.lyricride.cfg`.
+Size, height, glow, opacity and font are in `BepInEx/config/sleepye5.lyricride.cfg`, and changes apply while the game runs.
 
 ## How it works
 
-Windows shares what Spotify is playing, so there's no login. `media-watcher.ps1` reads the title and position, and the timed lyrics come from [lrclib.net](https://lrclib.net). Only the title and artist are sent. Turn that off with `SearchOnline = false`.
+Windows shares what Spotify is playing, so there's no login. `media-watcher.ps1` reads the title and position, and looks for timed lyrics on [Unison](https://unison.betterlyrics.org), then [LastWave](https://clashgram.org), then [lrclib](https://lrclib.net). Only the title, artist and length are sent. Turn that off with `SearchOnline = false`.
 
 Found lyrics are kept in `BepInEx/plugins/LyricRide/cache`. Only English lyrics are used unless you set `EnglishOnly = false`. To use your own, open the `lyrics` folder next to it and drop in a file named `Artist - Title.lrc`. Your own files always win.
 
-Songs with word timing on lrclib light up exactly as sung. The rest only have timing per line, so each word is estimated.
+Songs with word timing light up exactly as sung. The rest only have timing per line, so the whole line lights up together.
 
 If no media player is active, the mod follows the song the game itself is playing, as long as the audio clip has a usable name.
 
@@ -41,5 +42,7 @@ Live Audio plays Spotify back about 10 seconds late so it can build the road. Th
 Run the game once with BepInEx first so the interop files exist.
 
 ## Credits
+
+Word-timed lyrics from Unison and LastWave (AMLL TTML DB), line-timed lyrics from lrclib.
 
 LyricRide Sans is a renamed subset of [Inter](https://github.com/rsms/inter), under the SIL Open Font License.
