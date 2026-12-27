@@ -29,6 +29,11 @@ namespace LyricRide
             }
         }
 
+        public void Clear()
+        {
+            lock (states) states.Clear();
+        }
+
         public Song At(double now, double delay)
         {
             lock (states)

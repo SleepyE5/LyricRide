@@ -51,7 +51,12 @@ namespace LyricRide
         {
             if (row == null) return;
             var song = Parse(row, out var delay);
-            Delay = delay;
+            if (delay != Delay)
+            {
+                // Nothing from before Live Audio started will be heard through it.
+                history.Clear();
+                Delay = delay;
+            }
             history.Add(song, Now);
         }
 
