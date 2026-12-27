@@ -26,7 +26,7 @@ namespace LyricRide
         {
             public WordArt Art;
             public float Fit = 1f;
-            public Quad Shadow, Glow, GhostDim, GhostLit, Dim, Lit;
+            public Quad Shadow, Glow, Flare, GhostDim, GhostLit, Dim, Lit;
             public List<Object> Owned = new List<Object>();
         }
 
@@ -172,6 +172,8 @@ namespace LyricRide
             word.Glow = MakeQuad(glow, w, h, under);
             if (inWorld)
             {
+                word.Flare = MakeQuad(glow, w, h, over);
+                word.Flare.Image.material = sign.GlowMaterial;
                 word.GhostDim = MakeQuad(text, w, h, over);
                 word.GhostLit = MakeQuad(text, w, h, over);
                 word.GhostDim.Image.material = word.GhostLit.Image.material = sign.GhostMaterial;
@@ -240,6 +242,9 @@ namespace LyricRide
             Place(word.GhostDim, visible && p.Fill < 1f, p, scale, 0, 0, new Color(1f, 1f, 1f, p.Alpha * 0.6f * SeeThrough), metres);
             Place(word.GhostLit, visible && p.Fill > 0f, p, scale, 0, 0, new Color(p.R, p.G, p.B, p.Alpha * SeeThrough), metres);
             if (visible) word.GhostLit.Image.fillAmount = fill;
+            bool flare = visible && p.Flare > 0.05f;
+            Place(word.Flare, flare, p, scale, 0, 0, new Color(p.R, p.G, p.B, p.Alpha * p.Flare * 0.7f), metres);
+            if (flare) word.Flare.Rect.localScale = new Vector3(scale * metres * (1.4f + 1.4f * (1f - p.Flare)), scale * metres * 0.28f, 1f);
         }
 
         static void Place(Quad quad, bool visible, Pose p, float scale, float dx, float dy, Color color, float metres)
@@ -290,7 +295,7 @@ namespace LyricRide
 
         static void Destroy(WordView word)
         {
-            foreach (var quad in new[] { word.Shadow, word.Glow, word.GhostDim, word.GhostLit, word.Dim, word.Lit })
+            foreach (var quad in new[] { word.Shadow, word.Glow, word.Flare, word.GhostDim, word.GhostLit, word.Dim, word.Lit })
                 if (quad != null && quad.Object != null) Object.Destroy(quad.Object);
             foreach (var o in word.Owned) Object.Destroy(o);
             word.Owned.Clear();

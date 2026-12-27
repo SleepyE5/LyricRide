@@ -11,7 +11,7 @@ namespace LyricRide
 
     public struct Pose
     {
-        public float X, Y, Z, Yaw, Scale, Rotation, Alpha, Fill, Glow;
+        public float X, Y, Z, Yaw, Scale, Rotation, Alpha, Fill, Glow, Flare;
         public float R, G, B;
     }
 
@@ -126,8 +126,30 @@ namespace LyricRide
             p.Y = Height * (0.155f + 0.16f * exit * exit + HeightOffset) + box.Y * Boost + hit * Height * 0.012f;
             p.Scale = Boost * (1f + 0.12f * hit);
             p.Rotation = 0;
+            p.Flare = hit;
+            // The word being sung punches out of the sign.
+            p.Z = Math.Max(1f, p.Z - 1.3f * hit);
+
+            // A finished line breaks apart like a note that has been hit.
+            if (exit > 0)
+            {
+                float push = exit * (2f - exit);
+                p.X += (Scatter(li, wi, 1) * 0.16f + box.X / Width * 0.5f) * Height * push;
+                p.Y += Scatter(li, wi, 2) * 0.13f * Height * push;
+                p.Z = Math.Max(1f, p.Z + Scatter(li, wi, 3) * 3f * push);
+                p.Rotation = Scatter(li, wi, 4) * 70f * push;
+                p.Yaw += Scatter(li, wi, 5) * 80f * push;
+            }
             p.Alpha = appear * (1f - Clamp((exit - 0.55f) / 0.45f)) * Opacity;
             return p.Alpha > 0.01f;
+        }
+
+        // Repeatable random number from -1 to 1.
+        static float Scatter(int line, int word, int salt)
+        {
+            uint n = (uint)(line * 73856093 ^ word * 19349663 ^ salt * 83492791);
+            n = (n ^ (n >> 13)) * 1274126177u;
+            return ((n ^ (n >> 16)) & 0xffff) / 32767.5f - 1f;
         }
 
         static float Leave(IReadOnlyList<Line> lines, int li)

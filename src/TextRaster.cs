@@ -96,6 +96,7 @@ namespace LyricRide
 
                     var face = Render(path, w, h, dx, dy, em * (neon ? 0.03f : 0.08f), neon ? 0x60FFFFFFu : 0xC00A0A10u, 0xFFFFFFFF);
                     var glow = Glow(Render(path, w, h, dx, dy, em * 0.05f, 0xFFFFFFFF, 0xFFFFFFFF), Math.Max(1, (int)(em / 26f)));
+                    if (neon) Shade(face, pad, h - pad);
                     return new WordArt { Text = face, Glow = glow, InkWidth = ink.W };
                 }
                 finally
@@ -166,6 +167,19 @@ namespace LyricRide
                 if (image != IntPtr.Zero) GdipDisposeImage(image);
             }
             return new Bitmap { Width = w, Height = h, Bgra = bytes };
+        }
+
+        // Brighter at the top, deeper at the bottom, like light falling on a sign.
+        static void Shade(Bitmap bitmap, int top, int bottom)
+        {
+            for (int y = 0; y < bitmap.Height; y++)
+            {
+                float k = Math.Min(1f, Math.Max(0f, (y - top) / (float)Math.Max(1, bottom - top)));
+                float light = 1f - 0.42f * k * k;
+                for (int i = y * bitmap.Width * 4, end = i + bitmap.Width * 4; i < end; i += 4)
+                    for (int c = 0; c < 3; c++)
+                        bitmap.Bgra[i + c] = (byte)(bitmap.Bgra[i + c] * light);
+            }
         }
 
         static Bitmap Glow(Bitmap src, int radius)
