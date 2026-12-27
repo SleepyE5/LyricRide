@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
+using UnityEngine;
+
+namespace LyricRide
+{
+    public class Director : IDisposable
+    {
+        readonly Settings settings;
+        readonly LyricFinder finder;
+        readonly MediaWatcher media;
+        readonly GameAudio gameAudio = new GameAudio();
+        readonly Hotkeys keys = new Hotkeys();
+        readonly Stage stage = new Stage();
+        readonly SongClock clock = new SongClock();
+        Overlay overlay;
+
+        string songKey = "";
+        Task<List<Line>> search;
+        List<Line> lines;
+        bool hidden, fromSpotify;
+
+        public Director(Settings settings, string folder)
+        {
+            this.settings = settings;
+            finder = new LyricFinder(Path.Combine(folder, "lyrics"), settings.Online, Plugin.Logger.LogInfo);
+            media = new MediaWatcher(Path.Combine(folder, "media-watcher.ps1"), Plugin.Logger.LogWarning);
+        }
+
+        public void Tick()
+        {
+            float dt = Time.unscaledDeltaTime;
+            overlay ??= new Overlay();
+            ApplyLook();
+            HandleKeys();
+
+            var song = CurrentSong();
+            if (song != null)
+            {
+                if (song.Key != songKey) Change(song);
+                clock.Follow(song.Position, song.Playing, dt);
+            }
+            else if (songKey != "") Change(null);
+
+            if (search != null && search.IsCompleted) FinishSearch();
+
+            float offset = (fromSpotify ? settings.SpotifyOffset.Value : settings.GameOffset.Value) / 1000f;
+            overlay.Draw(stage, hidden ? null : lines, clock.Now + offset, dt);
+        }
+
+        Song CurrentSong()
+        {
+            var external = media.Current;
+            if (external != null && external.Playing) { fromSpotify = true; return external; }
+            var internalSong = gameAudio.Find();
+            if (internalSong != null) { fromSpotify = false; return internalSong; }
+            fromSpotify = external != null;
+            return external;
+        }
+
+        void Change(Song song)
+        {
+            songKey = song?.Key ?? "";
+            lines = null;
+            search = null;
+            overlay.Clear();
+            if (song == null) return;
+            clock.Jump(song.Position);
+            Plugin.Logger.LogInfo("Song: " + song.Artist + " - " + song.Title);
+            search = finder.Find(song);
+        }
+
+        void FinishSearch()
+        {
+            if (search.IsFaulted) Plugin.Logger.LogWarning("Lyric search failed: " + search.Exception.GetBaseException().Message);
+            else lines = search.Result;
+            search = null;
+            if (lines == null && fromSpotify) overlay.Toast("No timed lyrics for this song");
+        }
+
+        void ApplyLook()
+        {
+            stage.Style = settings.Style.Value;
+            stage.Palette = settings.Palette.Value;
+            stage.Opacity = settings.Opacity.Value;
+            stage.HeightOffset = settings.Height.Value;
+            if (stage.Width == Screen.width && stage.Height == Screen.height && stage.Size == settings.Size.Value) return;
+            stage.Width = Screen.width;
+            stage.Height = Screen.height;
+            stage.Size = settings.Size.Value;
+            overlay.Clear();
+        }
+
+        void HandleKeys()
+        {
+            switch (keys.Read())
+            {
+                case Hotkey.Toggle:
+                    hidden = !hidden;
+                    overlay.Toast(hidden ? "Lyrics off" : "Lyrics on");
+                    break;
+                case Hotkey.Style:
+                    settings.Style.Value = (Style)(((int)settings.Style.Value + 1) % 3);
+                    overlay.Toast("Style: " + settings.Style.Value);
+                    break;
+                case Hotkey.Palette:
+                    settings.Palette.Value = settings.Palette.Value == Palette.Gold ? Palette.Neon : Palette.Gold;
+                    overlay.Toast("Colour: " + settings.Palette.Value);
+                    break;
+                case Hotkey.Later: Shift(-100); break;
+                case Hotkey.Earlier: Shift(100); break;
+            }
+        }
+
+        void Shift(int ms)
+        {
+            var entry = fromSpotify ? settings.SpotifyOffset : settings.GameOffset;
+            entry.Value += ms;
+            overlay.Toast("Lyric timing " + (entry.Value > 0 ? "+" : "") + entry.Value + " ms");
+        }
+
+        public void Dispose() => media.Dispose();
+    }
+}

@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using BepInEx.Configuration;
+
+namespace LyricRide
+{
+    public class LyricFinder
+    {
+        static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
+        static readonly Regex Noise = new Regex(
+            @"\s*[\(\[][^\)\]]*(official|video|audio|lyric|visuali[sz]er|remaster|explicit|feat\.?|ft\.|\bHD\b|\b4K\b)[^\)\]]*[\)\]]|\s+-\s+(\d{4}\s+)?remaster(ed)?.*$|\s+(feat\.|ft\.)\s.*$",
+            RegexOptions.IgnoreCase);
+
+        readonly string folder;
+        readonly ConfigEntry<bool> online;
+        readonly Action<string> log;
+
+        static LyricFinder() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("LyricRide/0.1.0");
+
+        public LyricFinder(string folder, ConfigEntry<bool> online, Action<string> log)
+        {
+            this.folder = folder;
+            this.online = online;
+            this.log = log;
+            Directory.CreateDirectory(folder);
+        }
+
+        public Task<List<Line>> Find(Song song) => Task.Run(async () =>
+        {
+            string title = Clean(song.Title), artist = song.Artist.Split(new[] { ',', ';' })[0].Trim();
+            string file = Path.Combine(folder, SafeName((artist.Length > 0 ? artist + " - " : "") + title) + ".lrc");
+            if (File.Exists(file)) return NullIfEmpty(Lrc.Parse(File.ReadAllText(file)));
+            if (!online.Value) return null;
+
+            var query = "track_name=" + Uri.EscapeDataString(title);
+            if (artist.Length > 0) query += "&artist_name=" + Uri.EscapeDataString(artist);
+            var lrc = Pick(await Search(query), title, artist, song.Duration, song.FromGame);
+            lrc ??= Pick(await Search("q=" + Uri.EscapeDataString((artist + " " + title).Trim())), title, artist, song.Duration, song.FromGame);
+            if (lrc == null) { log("No timed lyrics found"); return null; }
+
+            File.WriteAllText(file, lrc);
+            return NullIfEmpty(Lrc.Parse(lrc));
+        });
+
+        static List<Line> NullIfEmpty(List<Line> lines) => lines.Count == 0 ? null : lines;
+
+        static async Task<string> Search(string query)
+        {
+            using var reply = await Http.GetAsync("https://lrclib.net/api/search?" + query);
+            reply.EnsureSuccessStatusCode();
+            return await reply.Content.ReadAsStringAsync();
+        }
+
+        // Game clips carry only a file name, so they need a tighter match than Spotify tracks.
+        public static string Pick(string json, string title, string artist, float duration, bool strict)
+        {
+            using var doc = JsonDocument.Parse(json);
+            string best = null;
+            double bestScore = double.MaxValue;
+            foreach (var item in doc.RootElement.EnumerateArray())
+            {
+                string lrc = Text(item, "syncedLyrics");
+                if (lrc.Length == 0) continue;
+                double length = item.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number ? d.GetDouble() : 0;
+                double gap = duration > 0 ? Math.Abs(length - duration) : 0;
+                if (gap > (strict ? 3 : 8)) continue;
+                double match = Overlap(title, Clean(Text(item, "trackName")));
+                if (match < 0.5) continue;
+                double byArtist = artist.Length > 0 ? Overlap(artist, Text(item, "artistName")) : 0.5;
+                if (artist.Length > 0 && byArtist == 0) continue;
+                double score = gap + (1 - match) * 6 + (1 - byArtist) * 3;
+                if (score < bestScore) { bestScore = score; best = lrc; }
+            }
+            return best;
+        }
+
+        static string Text(JsonElement item, string name) =>
+            item.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
+
+        static double Overlap(string a, string b)
+        {
+            var x = Tokens(a);
+            var y = Tokens(b);
+            if (x.Count == 0 || y.Count == 0) return a.Trim().Equals(b.Trim(), StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            return x.Intersect(y).Count() / (double)Math.Max(x.Count, y.Count);
+        }
+
+        static HashSet<string> Tokens(string s) =>
+            new HashSet<string>(Regex.Split(s.ToLower(CultureInfo.InvariantCulture).Replace("'", "").Replace("\u2019", ""), @"[^\p{L}\p{N}]+").Where(t => t.Length > 0));
+
+        public static string Clean(string title) => Noise.Replace(title, "").Trim();
+
+        public static void SplitName(string name, out string artist, out string title)
+        {
+            name = Regex.Replace(name ?? "", @"\.(mp3|ogg|wav|flac|m4a|aac)$", "", RegexOptions.IgnoreCase).Replace('_', ' ');
+            name = Regex.Replace(name, @"^\d{1,3}[\s.\-]+(?=\D)", "").Trim();
+            int dash = name.IndexOf(" - ", StringComparison.Ordinal);
+            artist = dash > 0 ? name.Substring(0, dash).Trim() : "";
+            title = dash > 0 ? name.Substring(dash + 3).Trim() : name;
+        }
+
+        static string SafeName(string name)
+        {
+            foreach (char c in "<>:\"/\\|?*") name = name.Replace(c, '_');
+            name = new string(name.Where(c => c >= ' ').ToArray()).Trim(' ', '.');
+            return name.Length > 120 ? name.Substring(0, 120) : name;
+        }
+    }
+}

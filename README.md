@@ -1,0 +1,43 @@
+# LyricRide
+
+Synced lyrics for [Beat For Speed](https://store.steampowered.com/app/4430260/Beat_For_Speed/). Put Spotify on, start Live Audio, and the words come up the road at you and light up as they're sung.
+
+Early version. Written against game version 1.0.2 and not yet tested in game.
+
+## Install
+
+1. Download the **Unity IL2CPP Windows x64** build of BepInEx 6 from [builds.bepinex.dev](https://builds.bepinex.dev/projects/bepinex_be) (build 788 or newer).
+2. Extract it next to `beatforspeed.exe`.
+3. Copy the `BepInEx` folder from the LyricRide zip into the same place.
+4. Start the game. The first launch takes a few minutes while BepInEx sets itself up.
+
+## Keys
+
+| Key | Does |
+| --- | --- |
+| Ctrl+L | Lyrics on or off |
+| Ctrl+K | Switch style: Ride, Slam, Karaoke |
+| Ctrl+J | Gold or neon colours |
+| Ctrl+Left / Right | Lyrics later or earlier by 100 ms |
+
+Size, height, opacity and font are in `BepInEx/config/sleepye5.lyricride.cfg`.
+
+## How it works
+
+Windows shares what Spotify is playing, so there's no login. `media-watcher.ps1` reads the title and position, and the timed lyrics come from [lrclib.net](https://lrclib.net). Only the title and artist are sent. Turn that off with `SearchOnline = false`.
+
+Found lyrics are saved in `BepInEx/plugins/LyricRide/lyrics`. To use your own, drop in a file named `Artist - Title.lrc`.
+
+Most songs only have timing per line, so the timing of each word is estimated. Files with word timing use the real thing.
+
+If no media player is active, the mod follows the song the game itself is playing, as long as the audio clip has a usable name.
+
+## Build
+
+    dotnet build -c Release -p:GameDir="path to the game"
+
+Run the game once with BepInEx first so the interop files exist.
+
+## Credits
+
+LyricRide Sans is a renamed subset of [Inter](https://github.com/rsms/inter), under the SIL Open Font License.
