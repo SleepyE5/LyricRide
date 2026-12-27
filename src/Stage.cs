@@ -91,7 +91,10 @@ namespace LyricRide
         public const float SignDistance = 15f, FarDistance = 62f, WaitDistance = 42f;
 
         // Same idea as the flat Ride, but the line really travels: it hangs over the road ahead, comes in on its cue and passes overhead.
-        const float Boost = 1.2f;
+        // 0 in the open, 1 in a tunnel, where the sign has to fit under the roof.
+        public float Tunnel;
+
+        float Boost => Lerp(1.2f, 0.9f, Tunnel);
 
         public bool WorldPose(IReadOnlyList<Line> lines, int li, int wi, WordBox box, float t, out Pose p)
         {
@@ -120,7 +123,7 @@ namespace LyricRide
             float metres = SignDistance / Height;
             p.X = across * (float)Math.Cos(a);
             p.Z = Math.Max(1f, p.Z - across * (float)Math.Sin(a) * metres);
-            p.Y = Height * (0.165f + HeightOffset) + box.Y * Boost + hit * Height * 0.012f;
+            p.Y = Height * (Lerp(0.165f, 0.09f, Tunnel) + HeightOffset) + box.Y * Boost + hit * Height * 0.012f;
             p.Scale = Boost * (1f + 0.12f * hit);
             p.Rotation = 0;
             p.Alpha = appear * (1f - Clamp((exit - 0.55f) / 0.45f)) * Opacity;

@@ -10,6 +10,7 @@ namespace LyricRide
     public class SceneSign
     {
         GameObject root;
+        bool onTop;
 
         public RectTransform Root { get; private set; }
         public Material LitMaterial { get; private set; }
@@ -33,6 +34,7 @@ namespace LyricRide
             LitMaterial = Tinted(glow);
             GlowMaterial = Tinted(glow * 0.7f);
             DimMaterial = Tinted(1f);
+            onTop = false;
             Plugin.Logger.LogInfo($"Scene sign: camera {road.Camera.name}, mask {road.Camera.cullingMask}, layer {layer}, shader {LitMaterial.shader.name}, queue {LitMaterial.renderQueue}");
         }
 
@@ -47,6 +49,15 @@ namespace LyricRide
         public void Follow(RoadView road)
         {
             if (root != null) Root.rotation = Quaternion.LookRotation(road.Forward, road.Up);
+        }
+
+        // Lets the sign show through a tunnel roof instead of vanishing behind it.
+        public void DrawOnTop(bool on)
+        {
+            if (root == null || on == onTop) return;
+            onTop = on;
+            foreach (var material in new[] { LitMaterial, GlowMaterial, DimMaterial })
+                material.SetFloat("unity_GUIZTestMode", on ? 8f : 4f);
         }
 
         public void Remove()

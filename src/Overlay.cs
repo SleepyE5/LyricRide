@@ -74,11 +74,12 @@ namespace LyricRide
             setup = next;
         }
 
-        public void FollowCamera(float dt)
+        public void FollowCamera(float dt, bool tunnel)
         {
             if (placement == Placement.Flat) return;
             road.Follow(dt);
             sign.Follow(road);
+            sign.DrawOnTop(tunnel);
         }
 
         static RectTransform Layer(string name, Transform parent)

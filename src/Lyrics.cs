@@ -136,7 +136,7 @@ namespace LyricRide
             {
                 if (l.Start - prevEnd > 7f)
                 {
-                    var dots = new Line { Start = l.Start - 3.4f, End = l.Start - 0.4f, IsCountdown = true };
+                    var dots = new Line { Start = l.Start - 4f, End = l.Start - 1f, IsCountdown = true };
                     for (int i = 0; i < 3; i++)
                         dots.Words.Add(new Word { Text = "\u25CF", SpaceBefore = i > 0, Start = dots.Start + i, End = dots.Start + i + 1 });
                     result.Add(dots);

@@ -24,7 +24,7 @@ namespace LyricRide
             Style = file.Bind("Look", "Style", LyricRide.Style.Ride, "Ride, Slam or Karaoke. Ctrl+K switches in game.");
             Placement = file.Bind("Look", "Placement", LyricRide.Placement.Scene, "Scene puts the lyrics in the world, Road does the same but always in front, Flat pins them to the screen. Ctrl+O switches in game.");
             SceneLayer = file.Bind("Look", "SceneLayer", 0, "Unity layer used by the Scene placement.");
-            Glow = file.Bind("Look", "Glow", 2.2f, new ConfigDescription("Brightness of sung words in the Scene placement.", new AcceptableValueRange<float>(1f, 8f)));
+            Glow = file.Bind("Look", "Glow", 1.4f, new ConfigDescription("Brightness of sung words in the Scene placement.", new AcceptableValueRange<float>(1f, 8f)));
             Palette = file.Bind("Look", "Palette", LyricRide.Palette.Gold, "Gold matches the combo counter. Neon changes colour every line.");
             Size = file.Bind("Look", "Size", 1f, new ConfigDescription("Text size.", new AcceptableValueRange<float>(0.5f, 2f)));
             Opacity = file.Bind("Look", "Opacity", 1f, new ConfigDescription("Text opacity.", new AcceptableValueRange<float>(0.1f, 1f)));
@@ -37,7 +37,7 @@ namespace LyricRide
         }
     }
 
-    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.6.0")]
+    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.6.1")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource Logger;
