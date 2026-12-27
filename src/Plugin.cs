@@ -26,7 +26,7 @@ namespace LyricRide
             SceneLayer = file.Bind("Look", "SceneLayer", 0, "Unity layer used by the Scene placement.");
             Glow = file.Bind("Look", "Glow", 1.4f, new ConfigDescription("Brightness of sung words in the Scene placement.", new AcceptableValueRange<float>(1f, 8f)));
             SeeThrough = file.Bind("Look", "SeeThrough", 0.85f, new ConfigDescription("How visible words stay behind roofs and trees. 0 hides them, 1 ignores what is in front.", new AcceptableValueRange<float>(0f, 1f)));
-            Palette = file.Bind("Look", "Palette", LyricRide.Palette.Gold, "Gold matches the combo counter. Neon changes colour every line.");
+            Palette = file.Bind("Look", "Palette", LyricRide.Palette.Scene, "Scene matches the notes. Gold matches the combo counter. Neon changes colour every line.");
             Size = file.Bind("Look", "Size", 1f, new ConfigDescription("Text size.", new AcceptableValueRange<float>(0.5f, 2f)));
             Opacity = file.Bind("Look", "Opacity", 1f, new ConfigDescription("Text opacity.", new AcceptableValueRange<float>(0.1f, 1f)));
             Height = file.Bind("Look", "Height", 0f, new ConfigDescription("Moves the lyrics up or down, as a fraction of the screen.", new AcceptableValueRange<float>(-0.4f, 0.3f)));
@@ -38,7 +38,7 @@ namespace LyricRide
         }
     }
 
-    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.7.0")]
+    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.8.0")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource Logger;

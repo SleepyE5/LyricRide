@@ -12,6 +12,7 @@ namespace LyricRide
         Camera camera;
         Vector3 forward;
         float metresAtSign;
+        bool noGround;
 
         public Vector3 Forward => forward;
         public Camera Camera => camera;
@@ -53,6 +54,26 @@ namespace LyricRide
             if (metresAtSign <= 0f)
                 metresAtSign = 2f * Stage.SignDistance * (float)Math.Tan(Math.Min(camera.fieldOfView, 80f) * Math.PI / 360);
             return metresAtSign / screenHeight;
+        }
+
+        // Finds the road, or whatever is on it, under a point.
+        public bool Ground(Vector3 point, out Vector3 ground)
+        {
+            ground = default;
+            if (noGround) return false;
+            try
+            {
+                if (!Physics.Raycast(point, new Vector3(0f, -1f, 0f), out var hit, 12f, camera.cullingMask, QueryTriggerInteraction.Ignore)) return false;
+                ground = hit.point;
+                ground.y += 0.08f;
+                return true;
+            }
+            catch (Exception e)
+            {
+                noGround = true;
+                Plugin.Logger.LogWarning("No light on the road: " + e.Message);
+                return false;
+            }
         }
 
         // Turns a pose placed in metres over the road into screen pixels.

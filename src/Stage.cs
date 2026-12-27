@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace LyricRide
 {
     public enum Style { Ride, Slam, Karaoke }
-    public enum Palette { Gold, Neon }
+    public enum Palette { Scene, Gold, Neon }
     public enum Placement { Flat, Road, Scene }
 
     public class WordBox { public float X, Y, Width, Height; }
@@ -21,6 +21,7 @@ namespace LyricRide
         public float Width = 1920, Height = 1080;
         public Style Style = Style.Ride;
         public Palette Palette = Palette.Gold;
+        public float SceneR = 1f, SceneG = 0.8f, SceneB = 0.05f;
         public float Size = 1f, Opacity = 1f, HeightOffset = 0f;
 
         public const float Lead = 6f, Tail = 0.6f;
@@ -76,7 +77,14 @@ namespace LyricRide
             float singing = t >= w.Start && t < w.End ? 1 : t < w.Start ? 0 : (float)Math.Exp(-(t - w.End) * 4f);
             p.Glow = Math.Max(hit, 0.25f * p.Fill + 0.6f * singing);
 
-            if (Palette == Palette.Gold) { p.R = 1f; p.G = 0.85f + 0.15f * hit; p.B = 0.06f + 0.85f * hit; }
+            if (Palette == Palette.Scene)
+            {
+                float white = 0.8f * hit;
+                p.R = Lerp(SceneR, 1f, white);
+                p.G = Lerp(SceneG, 1f, white);
+                p.B = Lerp(SceneB, 1f, white);
+            }
+            else if (Palette == Palette.Gold) { p.R = 1f; p.G = 0.8f + 0.2f * hit; p.B = 0.04f + 0.86f * hit; }
             else Hsv(Hues[li % Hues.Length] + 0.1f * wi / Math.Max(1, line.Words.Count - 1), 0.55f - 0.35f * hit, 1f, out p.R, out p.G, out p.B);
 
             bool visible = Style == Style.Ride ? Ride(lines, li, wi, box, t, leave, hit, ref p)
@@ -140,7 +148,10 @@ namespace LyricRide
                 p.Rotation = Scatter(li, wi, 4) * 70f * push;
                 p.Yaw += Scatter(li, wi, 5) * 80f * push;
             }
-            p.Alpha = appear * (1f - Clamp((exit - 0.55f) / 0.45f)) * Opacity;
+            // A neon tube catching as the line arrives.
+            float lit = t - (line.Start - 0.3f);
+            float flicker = lit > 0f && lit < 0.28f && ((int)(lit * 14f) & 1) == 1 ? 0.45f : 1f;
+            p.Alpha = flicker * appear * (1f - Clamp((exit - 0.55f) / 0.45f)) * Opacity;
             return p.Alpha > 0.01f;
         }
 

@@ -16,6 +16,7 @@ namespace LyricRide
         readonly GameAudio gameAudio = new GameAudio();
         readonly Hotkeys keys = new Hotkeys();
         readonly RideState ride = new RideState();
+        readonly ThemeColor theme = new ThemeColor();
         readonly Stage stage = new Stage();
         readonly SongClock clock = new SongClock();
         Overlay overlay;
@@ -98,7 +99,12 @@ namespace LyricRide
         {
             if (overlay == null) return;
             float dt = Time.unscaledDeltaTime;
+            theme.Update(dt);
+            stage.SceneR = theme.R;
+            stage.SceneG = theme.G;
+            stage.SceneB = theme.B;
             overlay.FollowCamera(dt);
+            overlay.DrawSparks(dt);
             float offset = (fromSpotify ? settings.SpotifyOffset.Value : settings.GameOffset.Value) / 1000f;
             overlay.Draw(stage, hidden || !ride.Riding ? null : lines, clock.Now + offset, dt);
         }
@@ -142,7 +148,7 @@ namespace LyricRide
                     overlay.Toast("Style: " + settings.Style.Value);
                     break;
                 case Hotkey.Palette:
-                    settings.Palette.Value = settings.Palette.Value == Palette.Gold ? Palette.Neon : Palette.Gold;
+                    settings.Palette.Value = (Palette)(((int)settings.Palette.Value + 1) % 3);
                     overlay.Toast("Colour: " + settings.Palette.Value);
                     break;
                 case Hotkey.World:

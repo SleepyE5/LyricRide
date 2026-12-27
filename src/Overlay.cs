@@ -15,7 +15,7 @@ namespace LyricRide
         const int UploadsPerFrame = 2;
         const int KeepAlive = 61;
 
-        class Quad
+        public class Quad
         {
             public GameObject Object;
             public RectTransform Rect;
@@ -28,6 +28,7 @@ namespace LyricRide
             public float Fit = 1f;
             public Quad Shadow, Glow, Flare, GhostDim, GhostLit, Dim, Lit;
             public List<Object> Owned = new List<Object>();
+            public bool Sung;
         }
 
         class LineView
@@ -36,6 +37,7 @@ namespace LyricRide
             public WordView[] Words;
             public WordBox[] Boxes;
             public int Uploaded;
+            public Quad Spill;
         }
 
         readonly RectTransform back, front;
@@ -48,6 +50,10 @@ namespace LyricRide
         string setup = "";
         readonly Dictionary<int, LineView> views = new Dictionary<int, LineView>();
         List<Line> current;
+        public const int LightPixels = 64;
+        readonly WordView shared = new WordView();
+        Sprite softLight;
+        Sparks sparks;
         WordView toast;
         Task<WordArt> toastDrawing;
         float toastLeft;
@@ -72,7 +78,13 @@ namespace LyricRide
             if (next == setup && (wanted != Placement.Scene || sign.Alive)) return;
             Clear();
             sign.Remove();
-            if (wanted == Placement.Scene) sign.Build(road, glow, layer);
+            sparks = null;
+            if (wanted == Placement.Scene)
+            {
+                sign.Build(road, glow, layer);
+                if (softLight == null) softLight = MakeSprite(SoftLight(LightPixels), shared);
+                sparks = new Sparks(LightQuad);
+            }
             placement = wanted;
             setup = next;
         }
@@ -82,6 +94,28 @@ namespace LyricRide
             if (placement == Placement.Flat) return;
             road.Follow(dt);
             sign.Follow(road);
+        }
+
+        Quad LightQuad()
+        {
+            var quad = MakeQuad(softLight, LightPixels, LightPixels, sign.Root);
+            quad.Image.material = sign.GlowMaterial;
+            return quad;
+        }
+
+        static Bitmap SoftLight(int size)
+        {
+            var bitmap = new Bitmap { Width = size, Height = size, Bgra = new byte[size * size * 4] };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x + 0.5f) / size * 2 - 1, dy = (y + 0.5f) / size * 2 - 1;
+                    float k = Math.Max(0f, 1f - (float)Math.Sqrt(dx * dx + dy * dy));
+                    int i = (y * size + x) * 4;
+                    bitmap.Bgra[i] = bitmap.Bgra[i + 1] = bitmap.Bgra[i + 2] = 255;
+                    bitmap.Bgra[i + 3] = (byte)(255 * k * k * (3 - 2 * k));
+                }
+            return bitmap;
         }
 
         static RectTransform Layer(string name, Transform parent)
@@ -124,6 +158,8 @@ namespace LyricRide
                 }
                 if (view == null) views[i] = view = Begin(lines[i], stage.FontPixels, placement != Placement.Flat);
                 if (!Ready(view, lines[i], stage, ref uploads)) continue;
+                float power = 0f, depth = 0f, half = 0f, centre = 0f;
+                Pose tint = default;
                 for (int w = 0; w < view.Words.Length; w++)
                 {
                     Pose pose;
@@ -131,9 +167,42 @@ namespace LyricRide
                         ? stage.Pose(lines, i, w, view.Boxes[w], now, out pose)
                         : stage.WorldPose(lines, i, w, view.Boxes[w], now, out pose);
                     if (visible && placement == Placement.Road) visible = road.Project(ref pose, stage.Width, stage.Height);
-                    Show(view.Words[w], pose, visible, visible && placement == Placement.Scene ? road.MetresPerPixel(stage.Height) : 0f);
+                    float metres = visible && placement == Placement.Scene ? road.MetresPerPixel(stage.Height) : 0f;
+                    Show(view.Words[w], pose, visible, metres);
+                    if (metres <= 0f) continue;
+
+                    var word = view.Words[w];
+                    float wide = word.Art.InkWidth * word.Fit * pose.Scale * metres / 2;
+                    bool sung = pose.Fill > 0f;
+                    if (sung && !word.Sung && pose.Fill < 1f) sparks?.Burst(pose.X * metres, pose.Y * metres, pose.Z - 0.2f, wide, pose);
+                    word.Sung = sung;
+                    power += pose.Alpha * (0.25f + 0.75f * pose.Fill) / view.Words.Length;
+                    depth += pose.Z / view.Words.Length;
+                    centre += pose.X * metres / view.Words.Length;
+                    half = Math.Max(half, Math.Abs(pose.X * metres) + wide);
+                    tint = pose;
                 }
+                if (placement == Placement.Scene) DrawSpill(view, power, depth, centre, half, tint);
             }
+        }
+
+        // Light from the sign falling on the road under it.
+        void DrawSpill(LineView view, float power, float depth, float centre, float half, Pose tint)
+        {
+            view.Spill ??= LightQuad();
+            var ground = default(Vector3);
+            bool on = power > 0.02f && depth > 3f && road.Ground(sign.Root.TransformPoint(new Vector3(centre, 0f, depth)), out ground);
+            view.Spill.Object.SetActive(on);
+            if (!on) return;
+            view.Spill.Rect.position = ground;
+            view.Spill.Rect.rotation = Quaternion.LookRotation(new Vector3(0f, -1f, 0f), road.Forward);
+            view.Spill.Rect.localScale = new Vector3(half * 2.6f / LightPixels, 9f / LightPixels, 1f);
+            view.Spill.Image.color = new Color(tint.R, tint.G, tint.B, 0.4f * power);
+        }
+
+        public void DrawSparks(float dt)
+        {
+            if (placement == Placement.Scene) sparks?.Draw(dt);
         }
 
         static LineView Begin(Line line, float em, bool neon)
@@ -289,6 +358,7 @@ namespace LyricRide
 
         static void Destroy(LineView view)
         {
+            if (view.Spill != null && view.Spill.Object != null) Object.Destroy(view.Spill.Object);
             if (view.Words == null) return;
             foreach (var word in view.Words) Destroy(word);
         }

@@ -17,7 +17,7 @@ Early version, tested on game version 1.0.2.
 | --- | --- |
 | Ctrl+L | Lyrics on or off |
 | Ctrl+K | Switch style: Ride, Slam, Karaoke |
-| Ctrl+J | Gold or neon colours |
+| Ctrl+J | Colours: Scene (matches the notes), Gold, Neon |
 | Ctrl+O | Lyrics in the scene, over the road but always in front, or flat on the screen |
 | Ctrl+Left / Right | Lyrics later or earlier by 100 ms |
 
