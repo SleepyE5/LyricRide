@@ -26,6 +26,9 @@ $lastTrack = ''
 $lastStamp = 0
 $oldStamp = 0
 $settling = $false
+$lengthTrack = ''
+$lastLength = 0
+$lengthChanged = $null
 
 # Live Audio plays the music back late. The delay is on the command line of its audio router.
 function Update-Delay {
@@ -73,6 +76,14 @@ while (Get-Process -Id $GameId -ErrorAction SilentlyContinue) {
                 $settling = $false
             }
             $length = $line.EndTime.TotalMilliseconds
+            # Sometimes it is the other way round and the length changes first, so give the title a moment.
+            if ($track -eq $lengthTrack -and [Math]::Abs($length - $lastLength) -gt 1000) {
+                if (-not $lengthChanged) { $lengthChanged = [Diagnostics.Stopwatch]::StartNew() }
+                if ($lengthChanged.ElapsedMilliseconds -lt 2000) { Start-Sleep -Milliseconds 150; continue }
+            }
+            $lengthChanged = $null
+            $lengthTrack = $track
+            $lastLength = $length
             [Console]::Out.WriteLine(("{0}`t{1}`t{2}`t{3}`t{4}`t{5}" -f $status, $position.ToString('0', $invariant), $length.ToString('0', $invariant), (Encode $info.Title), (Encode $info.Artist), $delay))
         }
         else { [Console]::Out.WriteLine("None`t$delay") }
