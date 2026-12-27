@@ -5,7 +5,7 @@ namespace LyricRide
 {
     public enum Hotkey { None, Toggle, Style, Palette, World, Later, Earlier }
 
-    // Read through Windows so it works whichever input system the game uses.
+    // GetAsyncKeyState so it doesn't matter which input system the game uses
     public class Hotkeys
     {
         [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);

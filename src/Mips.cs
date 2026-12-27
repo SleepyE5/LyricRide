@@ -4,7 +4,7 @@ namespace LyricRide
 {
     public static class Mips
     {
-        // Full mip chain, bottom row first, so small distant text stays smooth.
+        // full mip chain, bottom row first
         public static byte[] Build(Bitmap bitmap)
         {
             int w = bitmap.Width, h = bitmap.Height, total = 0;

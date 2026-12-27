@@ -37,7 +37,6 @@ namespace LyricRide
 
         readonly Dictionary<string, Task<List<Line>>> searches = new Dictionary<string, Task<List<Line>>>();
 
-        // Safe to call ahead of time; the same song is only looked up once.
         public Task<List<Line>> Find(Song song)
         {
             if (searches.TryGetValue(song.Key, out var known) && !known.IsFaulted) return known;
@@ -52,7 +51,7 @@ namespace LyricRide
             string own = Path.Combine(folder, name + ".lrc");
             if (File.Exists(own)) return NullIfEmpty(Lrc.Parse(File.ReadAllText(own)));
 
-            // The length is part of the name so another version of a song never reuses the wrong timing.
+            // length is in the name so other versions of a song don't share timing
             string file = Path.Combine(cache, name + " (" + song.Duration.ToString("0", CultureInfo.InvariantCulture) + "s).lrc");
             if (File.Exists(file))
             {
@@ -118,7 +117,7 @@ namespace LyricRide
             return await reply.Content.ReadAsStringAsync();
         }
 
-        // Game clips carry only a file name, so they need a tighter match than Spotify tracks.
+        // clips only have a file name, so match stricter
         public static string Pick(string json, string title, string artist, float duration, bool strict, bool englishOnly)
         {
             using var doc = JsonDocument.Parse(json);
@@ -141,7 +140,7 @@ namespace LyricRide
                 if (match < 0.5) continue;
                 double byArtist = artist.Length > 0 ? Overlap(artist, Text(item, "artistName")) : 0.5;
                 if (artist.Length > 0 && byArtist == 0) continue;
-                // The same song often has versions with a longer outro, and those still line up.
+                // longer outros still line up
                 bool sameSong = match == 1 && byArtist > 0.5;
                 if (gap > (strict ? 3 : sameSong ? 30 : 8)) continue;
                 if (englishOnly && !English.Is(lrc)) continue;

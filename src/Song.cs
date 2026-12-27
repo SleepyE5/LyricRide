@@ -11,7 +11,7 @@ namespace LyricRide
         public string Key => Artist + "|" + Title + "|" + (int)Math.Round(Duration);
     }
 
-    // Remembers recent player states so we can ask what was playing a few seconds ago.
+    // recent player states, needed because of the live audio delay
     public class SongHistory
     {
         const double Stale = 5, Keep = 130;
@@ -59,7 +59,7 @@ namespace LyricRide
         }
     }
 
-    // Players report position in coarse steps, so run our own clock and ease it toward theirs.
+    // reported position is coarse, so run our own clock and ease towards it
     public class SongClock
     {
         public float Now { get; private set; }

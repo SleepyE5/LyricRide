@@ -34,7 +34,7 @@ $anchorPosition = 0
 $anchorTime = [DateTimeOffset]::UtcNow
 $wasPlaying = $false
 
-# Live Audio plays the music back late. The delay is on the command line of its audio router.
+# delay is on the router's command line
 function Update-Delay {
     $ids = (@(Get-Process -Name 'LiveAudio.Router' -ErrorAction SilentlyContinue | ForEach-Object { $_.Id } | Sort-Object)) -join ','
     if ($ids -eq $script:routerIds) { return }
@@ -50,7 +50,7 @@ function Update-Delay {
 while (Get-Process -Id $GameId -ErrorAction SilentlyContinue) {
     try {
         Update-Delay
-        # Stick with Spotify whenever it is open, even between songs, so a browser tab never cuts in.
+        # prefer Spotify over browser tabs
         $sessions = @($manager.GetSessions())
         if ($sessions.Count -eq 0 -and $manager.GetCurrentSession()) { $sessions = @($manager.GetCurrentSession()) }
         $session = $sessions | Where-Object { $_.SourceAppUserModelId -like '*Spotify*' } | Select-Object -First 1
@@ -61,12 +61,12 @@ while (Get-Process -Id $GameId -ErrorAction SilentlyContinue) {
             $line = $session.GetTimelineProperties()
             $status = [string]$session.GetPlaybackInfo().PlaybackStatus
             $now = [DateTimeOffset]::UtcNow
-            # A new title arrives before its position and length. Wait for them instead of using the last song's.
+            # title updates before position and length
             $track = "$($info.Artist)|$($info.Title)"
             $stamp = $line.LastUpdatedTime.Ticks
 
-            # Spotify only reports its position now and then, and is slow to do it after a pause.
-            # Keep our own count between reports, and freeze or restart it the moment play state changes.
+            # Spotify is slow to report position, especially after a pause
+            # so count it ourselves in between
             $playing = $status -eq 'Playing'
             if ($stamp -ne $anchorStamp) {
                 $anchorStamp = $stamp
@@ -97,7 +97,7 @@ while (Get-Process -Id $GameId -ErrorAction SilentlyContinue) {
             $position = $anchorPosition
             if ($playing) { $position += ($now - $anchorTime).TotalMilliseconds }
             $length = $line.EndTime.TotalMilliseconds
-            # Sometimes it is the other way round and the length changes first, so give the title a moment.
+            # sometimes length changes first
             if ($track -eq $lengthTrack -and [Math]::Abs($length - $lastLength) -gt 1000) {
                 if (-not $lengthChanged) { $lengthChanged = [Diagnostics.Stopwatch]::StartNew() }
                 if ($lengthChanged.ElapsedMilliseconds -lt 2000) { Start-Sleep -Milliseconds 150; continue }

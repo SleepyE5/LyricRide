@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace LyricRide
 {
-    // Follows the colour the current scene gives its notes.
     public class ThemeColor
     {
         const BindingFlags Any = BindingFlags.Public | BindingFlags.Instance;
@@ -72,7 +71,7 @@ namespace LyricRide
 
         static float[] Channels(object color) => color is Color c ? new[] { c.r, c.g, c.b } : new float[3];
 
-        // Full strength and saturated enough to stand out from the white of unsung words. Null when there is no real hue.
+        // null if the colour is basically grey
         static float[] Vivid(float[] c)
         {
             float max = c.Max(), min = c.Min();
@@ -81,7 +80,6 @@ namespace LyricRide
             var result = new float[3];
             for (int i = 0; i < 3; i++) result[i] = 1f - saturation * (max - c[i]) / (max - min);
 
-            // Deep blues and reds need a little white to be readable at night.
             float light = 0.3f * result[0] + 0.59f * result[1] + 0.11f * result[2];
             float lift = light < 0.45f ? (0.45f - light) / (1f - light) : 0f;
             for (int i = 0; i < 3; i++) result[i] += (1f - result[i]) * lift;

@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace LyricRide
 {
-    // A real canvas in the scene, so trees and bridges can pass in front and the game's bloom applies.
+    // world space canvas so it gets depth and bloom
     public class SceneSign
     {
         GameObject root;
@@ -16,7 +16,7 @@ namespace LyricRide
         public Material GlowMaterial { get; private set; }
         public Material DimMaterial { get; private set; }
 
-        // Ignores depth, so whatever is behind a roof or a tree still shows faintly.
+        // ZTest Always, for tunnels and trees
         public Material GhostMaterial { get; private set; }
         public bool Alive => root != null;
 

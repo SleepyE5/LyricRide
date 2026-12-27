@@ -8,12 +8,11 @@ using System.Xml.Linq;
 
 namespace LyricRide
 {
-    // Readers for the word-timed lyric databases. Both return LRC with <mm:ss.xxx> word stamps.
+    // both return LRC with <mm:ss.xxx> word stamps
     public static class WordSources
     {
         class Piece { public string Text; public double Start; public bool Space; }
 
-        // unison.betterlyrics.org
         public static string FromUnison(string json, out string title, out string artist)
         {
             title = artist = "";
@@ -25,7 +24,6 @@ namespace LyricRide
             return FromTtml(Text(data, "lyrics"));
         }
 
-        // clashgram.org
         public static string FromLastwave(string json, out string title, out string artist)
         {
             title = artist = "";
@@ -71,7 +69,7 @@ namespace LyricRide
             return lrc.ToString();
         }
 
-        // Some entries drop the spaces between words, so take them from the full line.
+        // some entries are missing spaces, take them from the full line
         static List<Piece> Respace(List<Piece> pieces, string line)
         {
             int at = 0;

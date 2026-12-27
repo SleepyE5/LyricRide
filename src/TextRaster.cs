@@ -15,7 +15,7 @@ namespace LyricRide
         public float InkWidth;
     }
 
-    // Draws words with GDI+ so any language works without relying on the game's fonts.
+    // GDI+ because the game's fonts don't cover every language
     public static class TextRaster
     {
         [StructLayout(LayoutKind.Sequential)] struct RectF { public float X, Y, W, H; }
@@ -107,7 +107,6 @@ namespace LyricRide
             }
         }
 
-        // Matches the wide, slanted lettering of the game's own HUD.
         static void Lean(IntPtr path, float shear)
         {
             if (GdipCreateMatrix2(1.08f, 0, shear, 1, 0, 0, out var matrix) != 0) return;
@@ -169,7 +168,6 @@ namespace LyricRide
             return new Bitmap { Width = w, Height = h, Bgra = bytes };
         }
 
-        // Brighter at the top, deeper at the bottom, like light falling on a sign.
         static void Shade(Bitmap bitmap, int top, int bottom)
         {
             for (int y = 0; y < bitmap.Height; y++)

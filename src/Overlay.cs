@@ -44,7 +44,6 @@ namespace LyricRide
         readonly SceneSign sign = new SceneSign();
         Placement placement = Placement.Flat;
 
-        // How visible words stay when something is in front of them.
         public float SeeThrough = 0.6f;
         string setup = "";
         readonly Dictionary<int, LineView> views = new Dictionary<int, LineView>();

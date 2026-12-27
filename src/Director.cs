@@ -94,7 +94,7 @@ namespace LyricRide
             if (lines == null && fromSpotify && ride.Riding) overlay.Toast(settings.EnglishOnly.Value ? "No timed English lyrics for this song" : "No timed lyrics for this song");
         }
 
-        // Drawn after the game has moved its camera, otherwise the text shakes.
+        // has to run after the camera moves or the text shakes
         public void LateTick()
         {
             if (overlay == null) return;
@@ -109,7 +109,6 @@ namespace LyricRide
             overlay.Draw(stage, hidden || !ride.Riding ? null : lines, clock.Now + offset, dt);
         }
 
-        // Lets the settings file be edited while the game runs.
         void ReloadConfig()
         {
             if (Time.unscaledTime < nextConfigCheck) return;

@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace LyricRide
 {
-    // Finds the song the game is playing itself: official tracks and imported files.
     public class GameAudio
     {
         const float MinSongSeconds = 45f;

@@ -15,7 +15,7 @@ namespace LyricRide
         public float R, G, B;
     }
 
-    // Positions are pixels from the screen centre, y up.
+    // pixels from screen centre, y up
     public class Stage
     {
         public float Width = 1920, Height = 1080;
@@ -95,10 +95,8 @@ namespace LyricRide
             return visible && p.Alpha > 0.01f;
         }
 
-        // Distances for the in-world look, in metres ahead of the camera.
         public const float SignDistance = 15f, FarDistance = 62f, WaitDistance = 42f;
 
-        // Same idea as the flat Ride, but the line really travels: it hangs over the road ahead, comes in on its cue and passes overhead.
         const float Boost = 1.2f;
 
         public bool WorldPose(IReadOnlyList<Line> lines, int li, int wi, WordBox box, float t, out Pose p)
@@ -109,7 +107,7 @@ namespace LyricRide
 
             var line = lines[li];
             float leave = Leave(lines, li);
-            // Clear out a little earlier than on the flat screen so the next line does not run into this one.
+            // exit a bit early so lines don't overlap
             if (li + 1 < lines.Count)
                 leave = Math.Min(leave, Math.Max(line.Words[line.Words.Count - 1].Start + 0.15f, lines[li + 1].Start - 0.35f));
             float shown = li == 0 ? line.Start - 3f : Math.Max(lines[li - 1].Start - 0.05f, line.Start - 4f);
@@ -123,7 +121,6 @@ namespace LyricRide
             p.Z = Lerp(p.Z, 1f, exit * exit);
 
             float hit = t < line.Words[wi].Start ? 0 : (float)Math.Exp(-(t - line.Words[wi].Start) * 6f);
-            // Swings round to face you as it arrives, from alternate sides.
             float turn = t < rushStart ? 1f : 1f - Ease(Clamp((t - rushStart) / Math.Max(0.05f, rush)));
             p.Yaw = (li % 2 == 0 ? 32f : -32f) * turn;
             double a = p.Yaw * Math.PI / 180;
@@ -135,10 +132,8 @@ namespace LyricRide
             p.Scale = Boost * (1f + 0.12f * hit);
             p.Rotation = 0;
             p.Flare = hit;
-            // The word being sung punches out of the sign.
             p.Z = Math.Max(1f, p.Z - 1.3f * hit);
 
-            // A finished line breaks apart like a note that has been hit.
             if (exit > 0)
             {
                 float push = exit * (2f - exit);
@@ -148,14 +143,13 @@ namespace LyricRide
                 p.Rotation = Scatter(li, wi, 4) * 70f * push;
                 p.Yaw += Scatter(li, wi, 5) * 80f * push;
             }
-            // A neon tube catching as the line arrives.
             float lit = t - (line.Start - 0.3f);
             float flicker = lit > 0f && lit < 0.28f && ((int)(lit * 14f) & 1) == 1 ? 0.45f : 1f;
             p.Alpha = flicker * appear * (1f - Clamp((exit - 0.55f) / 0.45f)) * Opacity;
             return p.Alpha > 0.01f;
         }
 
-        // Repeatable random number from -1 to 1.
+        // stable random, -1 to 1
         static float Scatter(int line, int word, int salt)
         {
             uint n = (uint)(line * 73856093 ^ word * 19349663 ^ salt * 83492791);
@@ -170,7 +164,6 @@ namespace LyricRide
             return leave;
         }
 
-        // Next line waits small near the horizon, then rushes the camera and flies past once sung.
         bool Ride(IReadOnlyList<Line> lines, int li, int wi, WordBox box, float t, float leave, float hit, ref Pose p)
         {
             var line = lines[li];
@@ -206,7 +199,6 @@ namespace LyricRide
             return true;
         }
 
-        // Nothing is shown early: each word slams in as it is sung.
         bool Slam(int li, int wi, Word w, WordBox box, float t, float leave, ref Pose p)
         {
             float land = 0.16f, since = t - (w.Start - land * 0.6f);

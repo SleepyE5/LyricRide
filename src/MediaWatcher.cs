@@ -6,15 +6,14 @@ using System.Text;
 
 namespace LyricRide
 {
-    // Windows shares what Spotify is playing with other apps. The helper script reads it,
-    // because the WinRT API is not available to plugins directly.
+    // can't use WinRT from the plugin, so a powershell script reads the media session
     public class MediaWatcher : IDisposable
     {
         readonly Process process;
         readonly Action<string> warn;
         readonly SongHistory history = new SongHistory();
 
-        // Live Audio plays Spotify back late so it can build the road, usually by 10 seconds.
+        // live audio is delayed, usually 10s
         public float Delay { get; private set; }
 
         public MediaWatcher(string script, Action<string> warn)
@@ -53,7 +52,7 @@ namespace LyricRide
             var song = Parse(row, out var delay);
             if (delay != Delay)
             {
-                // Nothing from before Live Audio started will be heard through it.
+                // anything from before live audio started won't be heard
                 history.Clear();
                 Delay = delay;
             }

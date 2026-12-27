@@ -1,4 +1,4 @@
-// The game's interop files declare unusable copies of these, which breaks the compiler unless we bring our own.
+// the interop dlls have broken copies of these, so define our own
 namespace System.Runtime.CompilerServices
 {
     internal sealed class NullableAttribute : Attribute

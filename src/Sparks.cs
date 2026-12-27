@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace LyricRide
 {
-    // Small lights that jump off a word as it is sung.
     public class Sparks
     {
         const int Count = 48, PerWord = 6;

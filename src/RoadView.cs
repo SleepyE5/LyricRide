@@ -3,8 +3,7 @@ using UnityEngine;
 
 namespace LyricRide
 {
-    // Where things over the road appear on screen. Follows the camera's heading loosely and ignores its lean,
-    // so the lyrics swing and stay level like something standing in the scene.
+    // follows the camera heading loosely, only part of the lean
     public class RoadView
     {
         const float Smoothing = 0.18f, Lean = 0.55f;
@@ -37,7 +36,6 @@ namespace LyricRide
             if (length > 0.001f) forward = new Vector3(f.x / length, f.y / length, f.z / length);
         }
 
-        // Leans part of the way with the bike, so corners tilt the text without making it hard to read.
         public Vector3 Up
         {
             get
@@ -47,7 +45,7 @@ namespace LyricRide
             }
         }
 
-        // Fixed when the ride starts, so speed effects on the camera also stretch the text.
+        // only set once so fov changes affect the text too
         public float MetresPerPixel(float screenHeight)
         {
             if (metresAtSign <= 0f)
@@ -55,7 +53,6 @@ namespace LyricRide
             return metresAtSign / screenHeight;
         }
 
-        // Turns a pose placed in metres over the road into screen pixels.
         public bool Project(ref Pose p, float width, float height)
         {
             float metres = MetresPerPixel(height);

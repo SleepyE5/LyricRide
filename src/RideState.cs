@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace LyricRide
 {
-    // Tells whether a ride is running. Members are found by type because the game's names are obfuscated.
+    // names are obfuscated, so look members up by type
     public class RideState
     {
         PropertyInfo instance, state;

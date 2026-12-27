@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace LyricRide
 {
-    // Turns lrclib's word-timed YAML into LRC with <mm:ss.xxx> word stamps.
+    // lrclib yaml to LRC with <mm:ss.xxx> word stamps
     public static class Lyricsfile
     {
         static readonly Regex Field = new Regex(@"^(\s*)(- )?(text|start_ms|words):\s?(.*?)\r?$");

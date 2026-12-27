@@ -87,7 +87,7 @@ namespace LyricRide
             float natural = words.Sum(Weight) * 0.085f + 0.35f;
             line.End = Math.Max(start + 0.2f, Math.Min(next - 0.05f, start + Math.Max(natural, (next - start) * 0.8f)));
             line.End = Math.Min(line.End, start + natural * 1.8f);
-            // Only the line is timed, so light it as a whole instead of guessing at words.
+            // no word timing, light the whole line
             Spread(words, start, Math.Min(line.End, start + 0.35f));
             line.Words = words;
             return line;
@@ -106,7 +106,7 @@ namespace LyricRide
             }
         }
 
-        // Kana and Han have no spaces, so they light up a character at a time.
+        // no spaces in kana/han, split per character
         static List<Word> Tokenize(string text)
         {
             var words = new List<Word>();
