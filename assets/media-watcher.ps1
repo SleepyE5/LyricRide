@@ -32,6 +32,7 @@ function Update-Delay {
     if (-not $ids) { return }
     foreach ($router in Get-CimInstance Win32_Process -Filter "Name='LiveAudio.Router.exe'") {
         if ($router.CommandLine -match '--delay(?:-sec)?[\s=]+"?([\d.]+)') { $script:delay = $matches[1] }
+        elseif ($router.CommandLine -notmatch '--(probe|list|media-command|self-test)') { $script:delay = '10' }
     }
 }
 
