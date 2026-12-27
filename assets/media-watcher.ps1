@@ -22,6 +22,10 @@ $invariant = [Globalization.CultureInfo]::InvariantCulture
 
 $routerIds = ''
 $delay = '0'
+$lastTrack = ''
+$lastStamp = 0
+$oldStamp = 0
+$settling = $false
 
 # Live Audio plays the music back late. The delay is on the command line of its audio router.
 function Update-Delay {
@@ -39,13 +43,11 @@ function Update-Delay {
 while (Get-Process -Id $GameId -ErrorAction SilentlyContinue) {
     try {
         Update-Delay
-        # Spotify wins over a browser tab that happens to be open.
+        # Stick with Spotify whenever it is open, even between songs, so a browser tab never cuts in.
         $sessions = @($manager.GetSessions())
         if ($sessions.Count -eq 0 -and $manager.GetCurrentSession()) { $sessions = @($manager.GetCurrentSession()) }
-        $playing = @($sessions | Where-Object { [string]$_.GetPlaybackInfo().PlaybackStatus -eq 'Playing' })
-        $session = $playing | Where-Object { $_.SourceAppUserModelId -like '*Spotify*' } | Select-Object -First 1
-        if (-not $session) { $session = $playing | Select-Object -First 1 }
-        if (-not $session) { $session = $sessions | Where-Object { $_.SourceAppUserModelId -like '*Spotify*' } | Select-Object -First 1 }
+        $session = $sessions | Where-Object { $_.SourceAppUserModelId -like '*Spotify*' } | Select-Object -First 1
+        if (-not $session) { $session = $sessions | Where-Object { [string]$_.GetPlaybackInfo().PlaybackStatus -eq 'Playing' } | Select-Object -First 1 }
 
         if ($session) {
             $info = Wait-Async ($session.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
@@ -55,6 +57,20 @@ while (Get-Process -Id $GameId -ErrorAction SilentlyContinue) {
             if ($status -eq 'Playing') {
                 $age = ([DateTimeOffset]::UtcNow - $line.LastUpdatedTime).TotalMilliseconds
                 if ($age -gt 0 -and $age -lt 3600000) { $position += $age }
+            }
+            # A new title arrives before its position and length. Wait for them instead of using the last song's.
+            $track = "$($info.Artist)|$($info.Title)"
+            $stamp = $line.LastUpdatedTime.Ticks
+            if ($track -ne $lastTrack) {
+                $settling = $lastTrack -ne ''
+                $lastTrack = $track
+                $oldStamp = $lastStamp
+                $changed = [Diagnostics.Stopwatch]::StartNew()
+            }
+            $lastStamp = $stamp
+            if ($settling) {
+                if ($stamp -eq $oldStamp -and $changed.ElapsedMilliseconds -lt 3000) { Start-Sleep -Milliseconds 150; continue }
+                $settling = $false
             }
             $length = $line.EndTime.TotalMilliseconds
             [Console]::Out.WriteLine(("{0}`t{1}`t{2}`t{3}`t{4}`t{5}" -f $status, $position.ToString('0', $invariant), $length.ToString('0', $invariant), (Encode $info.Title), (Encode $info.Artist), $delay))

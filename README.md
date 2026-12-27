@@ -26,7 +26,7 @@ Size, height, opacity and font are in `BepInEx/config/sleepye5.lyricride.cfg`.
 
 Windows shares what Spotify is playing, so there's no login. `media-watcher.ps1` reads the title and position, and the timed lyrics come from [lrclib.net](https://lrclib.net). Only the title and artist are sent. Turn that off with `SearchOnline = false`.
 
-Found lyrics are saved in `BepInEx/plugins/LyricRide/lyrics`. To use your own, drop in a file named `Artist - Title.lrc`.
+Found lyrics are kept in `BepInEx/plugins/LyricRide/cache`. Only English lyrics are used unless you set `EnglishOnly = false`. To use your own, open the `lyrics` folder next to it and drop in a file named `Artist - Title.lrc`. Your own files always win.
 
 Songs with word timing on lrclib light up exactly as sung. The rest only have timing per line, so each word is estimated.
 

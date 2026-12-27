@@ -15,21 +15,24 @@ namespace LyricRide
     {
         static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
         static readonly Regex Noise = new Regex(
-            @"\s*[\(\[][^\)\]]*(official|video|audio|lyric|visuali[sz]er|remaster|explicit|feat\.?|ft\.|\bHD\b|\b4K\b)[^\)\]]*[\)\]]|\s+-\s+(\d{4}\s+)?remaster(ed)?.*$|\s+(feat\.|ft\.)\s.*$",
+            @"\s*[\(\[][^\)\]]*(official|video|audio|lyric|visuali[sz]er|remaster|explicit|feat\.?|ft\.|\bHD\b|\b4K\b)[^\)\]]*[\)\]]|\s+-\s+(\d{4}\s+)?remaster(ed)?.*$|\s+-\s+from\s+"".*$|\s+(feat\.|ft\.)\s.*$",
             RegexOptions.IgnoreCase);
 
-        readonly string folder;
-        readonly ConfigEntry<bool> online;
+        readonly string folder, cache;
+        readonly ConfigEntry<bool> online, englishOnly;
         readonly Action<string> log;
 
         static LyricFinder() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("LyricRide/0.1.1 (https://github.com/SleepyE5/LyricRide)");
 
-        public LyricFinder(string folder, ConfigEntry<bool> online, Action<string> log)
+        public LyricFinder(string folder, string cache, ConfigEntry<bool> online, ConfigEntry<bool> englishOnly, Action<string> log)
         {
             this.folder = folder;
+            this.cache = cache;
             this.online = online;
+            this.englishOnly = englishOnly;
             this.log = log;
             Directory.CreateDirectory(folder);
+            Directory.CreateDirectory(cache);
         }
 
         readonly Dictionary<string, Task<List<Line>>> searches = new Dictionary<string, Task<List<Line>>>();
@@ -45,16 +48,26 @@ namespace LyricRide
         async Task<List<Line>> Search(Song song)
         {
             string title = Clean(song.Title), artist = song.Artist.Split(new[] { ',', ';' })[0].Trim();
-            string file = Path.Combine(folder, SafeName((artist.Length > 0 ? artist + " - " : "") + title) + ".lrc");
-            if (File.Exists(file)) return NullIfEmpty(Lrc.Parse(File.ReadAllText(file)));
+            string name = SafeName((artist.Length > 0 ? artist + " - " : "") + title);
+            string own = Path.Combine(folder, name + ".lrc");
+            if (File.Exists(own)) return NullIfEmpty(Lrc.Parse(File.ReadAllText(own)));
+
+            // The length is part of the name so another version of a song never reuses the wrong timing.
+            string file = Path.Combine(cache, name + " (" + song.Duration.ToString("0", CultureInfo.InvariantCulture) + "s).lrc");
+            if (File.Exists(file))
+            {
+                var saved = File.ReadAllText(file);
+                if (!englishOnly.Value || English.Is(saved)) return NullIfEmpty(Lrc.Parse(saved));
+            }
             if (!online.Value) return null;
 
             var query = "track_name=" + Uri.EscapeDataString(title);
             if (artist.Length > 0) query += "&artist_name=" + Uri.EscapeDataString(artist);
-            var lrc = Pick(await Request(query), title, artist, song.Duration, song.FromGame);
-            lrc ??= Pick(await Request("q=" + Uri.EscapeDataString((artist + " " + title).Trim())), title, artist, song.Duration, song.FromGame);
-            if (lrc == null) { log("No timed lyrics found (length " + song.Duration.ToString("0", CultureInfo.InvariantCulture) + " s)"); return null; }
+            var lrc = Pick(await Request(query), title, artist, song.Duration, song.FromGame, englishOnly.Value);
+            lrc ??= Pick(await Request("q=" + Uri.EscapeDataString((artist + " " + title).Trim())), title, artist, song.Duration, song.FromGame, englishOnly.Value);
+            if (lrc == null) { log("No matching timed lyrics (length " + song.Duration.ToString("0", CultureInfo.InvariantCulture) + " s)"); return null; }
 
+            log("Lyrics found for a " + song.Duration.ToString("0", CultureInfo.InvariantCulture) + " s track");
             File.WriteAllText(file, lrc);
             return NullIfEmpty(Lrc.Parse(lrc));
         }
@@ -69,7 +82,7 @@ namespace LyricRide
         }
 
         // Game clips carry only a file name, so they need a tighter match than Spotify tracks.
-        public static string Pick(string json, string title, string artist, float duration, bool strict)
+        public static string Pick(string json, string title, string artist, float duration, bool strict, bool englishOnly)
         {
             using var doc = JsonDocument.Parse(json);
             string best = null;
@@ -94,7 +107,8 @@ namespace LyricRide
                 // The same song often has versions with a longer outro, and those still line up.
                 bool sameSong = match == 1 && byArtist > 0.5;
                 if (gap > (strict ? 3 : sameSong ? 30 : 8)) continue;
-                double score = gap - (wordTimed ? 2 : 0) + (1 - match) * 6 + (1 - byArtist) * 3;
+                if (englishOnly && !English.Is(lrc)) continue;
+                double score = gap - (wordTimed ? 1 : 0) + (1 - match) * 6 + (1 - byArtist) * 3;
                 if (score < bestScore) { bestScore = score; best = lrc; }
             }
             return best;

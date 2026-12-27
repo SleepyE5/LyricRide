@@ -15,7 +15,7 @@ namespace LyricRide
         public ConfigEntry<float> Size, Opacity, Height;
         public ConfigEntry<int> SpotifyOffset, GameOffset;
         public ConfigEntry<string> Font;
-        public ConfigEntry<bool> Online;
+        public ConfigEntry<bool> Online, EnglishOnly;
 
         public Settings(ConfigFile file)
         {
@@ -27,11 +27,12 @@ namespace LyricRide
             Font = file.Bind("Look", "Font", "", "Name of an installed font. Empty uses the bundled one.");
             SpotifyOffset = file.Bind("Timing", "SpotifyOffsetMs", 0, "Fine tuning on top of the Live Audio delay, which is handled automatically. Negative shows lyrics later. Ctrl+Left/Right in game.");
             GameOffset = file.Bind("Timing", "GameOffsetMs", 0, "Same, for songs played by the game itself.");
+            EnglishOnly = file.Bind("Lyrics", "EnglishOnly", true, "Skip lyrics that are not in English.");
             Online = file.Bind("Lyrics", "SearchOnline", true, "Look up timed lyrics on lrclib.net. Sends only the song title and artist.");
         }
     }
 
-    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.2.1")]
+    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.3.0")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource Logger;

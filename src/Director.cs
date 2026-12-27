@@ -27,7 +27,7 @@ namespace LyricRide
         public Director(Settings settings, string folder)
         {
             this.settings = settings;
-            finder = new LyricFinder(Path.Combine(folder, "lyrics"), settings.Online, Plugin.Logger.LogInfo);
+            finder = new LyricFinder(Path.Combine(folder, "lyrics"), Path.Combine(folder, "cache"), settings.Online, settings.EnglishOnly, Plugin.Logger.LogInfo);
             media = new MediaWatcher(Path.Combine(folder, "media-watcher.ps1"), Plugin.Logger.LogWarning);
         }
 
@@ -79,7 +79,7 @@ namespace LyricRide
             overlay.Clear();
             if (song == null) return;
             clock.Jump(song.Position);
-            Plugin.Logger.LogInfo("Song: " + song.Artist + " - " + song.Title);
+            Plugin.Logger.LogInfo($"Song: {song.Artist} - {song.Title}, at {song.Position:0.0} of {song.Duration:0} s");
             search = finder.Find(song);
         }
 
@@ -88,7 +88,7 @@ namespace LyricRide
             if (search.IsFaulted) Plugin.Logger.LogWarning("Lyric search failed: " + search.Exception.GetBaseException().Message);
             else lines = search.Result;
             search = null;
-            if (lines == null && fromSpotify && ride.Riding) overlay.Toast("No timed lyrics for this song");
+            if (lines == null && fromSpotify && ride.Riding) overlay.Toast(settings.EnglishOnly.Value ? "No timed English lyrics for this song" : "No timed lyrics for this song");
         }
 
         void ApplyLook()
