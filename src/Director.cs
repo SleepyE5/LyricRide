@@ -98,8 +98,7 @@ namespace LyricRide
         {
             if (overlay == null) return;
             float dt = Time.unscaledDeltaTime;
-            overlay.FollowCamera(dt, ride.InTunnel || stage.Tunnel > 0.05f);
-            stage.Tunnel += ((ride.InTunnel ? 1f : 0f) - stage.Tunnel) * Math.Min(1f, dt * (ride.InTunnel ? 6f : 2f));
+            overlay.FollowCamera(dt);
             float offset = (fromSpotify ? settings.SpotifyOffset.Value : settings.GameOffset.Value) / 1000f;
             overlay.Draw(stage, hidden || !ride.Riding ? null : lines, clock.Now + offset, dt);
         }
@@ -117,6 +116,7 @@ namespace LyricRide
         void ApplyLook()
         {
             ReloadConfig();
+            overlay.SeeThrough = settings.SeeThrough.Value;
             overlay.Place(ride.Riding ? settings.Placement.Value : Placement.Flat, settings.Glow.Value, settings.SceneLayer.Value);
             stage.Style = settings.Style.Value;
             stage.Palette = settings.Palette.Value;

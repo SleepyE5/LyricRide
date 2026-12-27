@@ -91,10 +91,7 @@ namespace LyricRide
         public const float SignDistance = 15f, FarDistance = 62f, WaitDistance = 42f;
 
         // Same idea as the flat Ride, but the line really travels: it hangs over the road ahead, comes in on its cue and passes overhead.
-        // 0 in the open, 1 in a tunnel, where the sign has to fit under the roof.
-        public float Tunnel;
-
-        float Boost => Lerp(1.2f, 0.9f, Tunnel);
+        const float Boost = 1.2f;
 
         public bool WorldPose(IReadOnlyList<Line> lines, int li, int wi, WordBox box, float t, out Pose p)
         {
@@ -104,11 +101,14 @@ namespace LyricRide
 
             var line = lines[li];
             float leave = Leave(lines, li);
+            // Clear out a little earlier than on the flat screen so the next line does not run into this one.
+            if (li + 1 < lines.Count)
+                leave = Math.Min(leave, Math.Max(line.Words[line.Words.Count - 1].Start + 0.15f, lines[li + 1].Start - 0.35f));
             float shown = li == 0 ? line.Start - 3f : Math.Max(lines[li - 1].Start - 0.05f, line.Start - 4f);
-            if (t < shown || t > leave + 0.6f) return false;
+            if (t < shown || t > leave + 0.45f) return false;
 
-            float rush = Math.Min(0.6f, (line.Start - shown) * 0.7f), rushStart = line.Start - rush;
-            float appear = Clamp((t - shown) / 0.5f), exit = Clamp((t - leave) / 0.6f);
+            float rush = Math.Min(0.5f, (line.Start - shown) * 0.7f), rushStart = line.Start - rush;
+            float appear = Clamp((t - shown) / 0.5f), exit = Clamp((t - leave) / 0.45f);
             if (t < rushStart) p.Z = Lerp(FarDistance, WaitDistance, Clamp((t - shown) / Math.Max(0.1f, rushStart - shown)));
             else p.Z = Lerp(WaitDistance, SignDistance, Ease(Clamp((t - rushStart) / Math.Max(0.05f, rush))));
             if (t > line.Start) p.Z -= 3f * Clamp((t - line.Start) / Math.Max(1f, leave - line.Start));
@@ -123,7 +123,7 @@ namespace LyricRide
             float metres = SignDistance / Height;
             p.X = across * (float)Math.Cos(a);
             p.Z = Math.Max(1f, p.Z - across * (float)Math.Sin(a) * metres);
-            p.Y = Height * (Lerp(0.165f, 0.09f, Tunnel) + HeightOffset) + box.Y * Boost + hit * Height * 0.012f;
+            p.Y = Height * (0.155f + 0.16f * exit * exit + HeightOffset) + box.Y * Boost + hit * Height * 0.012f;
             p.Scale = Boost * (1f + 0.12f * hit);
             p.Rotation = 0;
             p.Alpha = appear * (1f - Clamp((exit - 0.55f) / 0.45f)) * Opacity;

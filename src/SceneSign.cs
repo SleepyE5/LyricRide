@@ -10,12 +10,14 @@ namespace LyricRide
     public class SceneSign
     {
         GameObject root;
-        bool onTop;
 
         public RectTransform Root { get; private set; }
         public Material LitMaterial { get; private set; }
         public Material GlowMaterial { get; private set; }
         public Material DimMaterial { get; private set; }
+
+        // Ignores depth, so whatever is behind a roof or a tree still shows faintly.
+        public Material GhostMaterial { get; private set; }
         public bool Alive => root != null;
 
         public void Build(RoadView road, float glow, int layer)
@@ -34,7 +36,8 @@ namespace LyricRide
             LitMaterial = Tinted(glow);
             GlowMaterial = Tinted(glow * 0.7f);
             DimMaterial = Tinted(1f);
-            onTop = false;
+            GhostMaterial = Tinted(1f);
+            GhostMaterial.SetFloat("unity_GUIZTestMode", 8f);
             Plugin.Logger.LogInfo($"Scene sign: camera {road.Camera.name}, mask {road.Camera.cullingMask}, layer {layer}, shader {LitMaterial.shader.name}, queue {LitMaterial.renderQueue}");
         }
 
@@ -51,23 +54,14 @@ namespace LyricRide
             if (root != null) Root.rotation = Quaternion.LookRotation(road.Forward, road.Up);
         }
 
-        // Lets the sign show through a tunnel roof instead of vanishing behind it.
-        public void DrawOnTop(bool on)
-        {
-            if (root == null || on == onTop) return;
-            onTop = on;
-            foreach (var material in new[] { LitMaterial, GlowMaterial, DimMaterial })
-                material.SetFloat("unity_GUIZTestMode", on ? 8f : 4f);
-        }
-
         public void Remove()
         {
             if (root != null) Object.Destroy(root);
-            foreach (var material in new[] { LitMaterial, GlowMaterial, DimMaterial })
+            foreach (var material in new[] { LitMaterial, GlowMaterial, DimMaterial, GhostMaterial })
                 if (material != null) Object.Destroy(material);
             root = null;
             Root = null;
-            LitMaterial = GlowMaterial = DimMaterial = null;
+            LitMaterial = GlowMaterial = DimMaterial = GhostMaterial = null;
         }
     }
 }

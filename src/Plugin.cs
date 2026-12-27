@@ -13,7 +13,7 @@ namespace LyricRide
     {
         public ConfigEntry<Style> Style;
         public ConfigEntry<Palette> Palette;
-        public ConfigEntry<float> Size, Opacity, Height, Glow;
+        public ConfigEntry<float> Size, Opacity, Height, Glow, SeeThrough;
         public ConfigEntry<int> SpotifyOffset, GameOffset, SceneLayer;
         public ConfigEntry<string> Font;
         public ConfigEntry<Placement> Placement;
@@ -25,6 +25,7 @@ namespace LyricRide
             Placement = file.Bind("Look", "Placement", LyricRide.Placement.Scene, "Scene puts the lyrics in the world, Road does the same but always in front, Flat pins them to the screen. Ctrl+O switches in game.");
             SceneLayer = file.Bind("Look", "SceneLayer", 0, "Unity layer used by the Scene placement.");
             Glow = file.Bind("Look", "Glow", 1.4f, new ConfigDescription("Brightness of sung words in the Scene placement.", new AcceptableValueRange<float>(1f, 8f)));
+            SeeThrough = file.Bind("Look", "SeeThrough", 0.6f, new ConfigDescription("How visible words stay behind roofs and trees. 0 hides them, 1 ignores what is in front.", new AcceptableValueRange<float>(0f, 1f)));
             Palette = file.Bind("Look", "Palette", LyricRide.Palette.Gold, "Gold matches the combo counter. Neon changes colour every line.");
             Size = file.Bind("Look", "Size", 1f, new ConfigDescription("Text size.", new AcceptableValueRange<float>(0.5f, 2f)));
             Opacity = file.Bind("Look", "Opacity", 1f, new ConfigDescription("Text opacity.", new AcceptableValueRange<float>(0.1f, 1f)));
@@ -37,7 +38,7 @@ namespace LyricRide
         }
     }
 
-    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.6.1")]
+    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.6.2")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource Logger;

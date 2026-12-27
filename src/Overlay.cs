@@ -26,7 +26,7 @@ namespace LyricRide
         {
             public WordArt Art;
             public float Fit = 1f;
-            public Quad Shadow, Glow, Dim, Lit;
+            public Quad Shadow, Glow, GhostDim, GhostLit, Dim, Lit;
             public List<Object> Owned = new List<Object>();
         }
 
@@ -42,6 +42,9 @@ namespace LyricRide
         readonly RoadView road = new RoadView();
         readonly SceneSign sign = new SceneSign();
         Placement placement = Placement.Flat;
+
+        // How visible words stay when something is in front of them.
+        public float SeeThrough = 0.6f;
         string setup = "";
         readonly Dictionary<int, LineView> views = new Dictionary<int, LineView>();
         List<Line> current;
@@ -74,12 +77,11 @@ namespace LyricRide
             setup = next;
         }
 
-        public void FollowCamera(float dt, bool tunnel)
+        public void FollowCamera(float dt)
         {
             if (placement == Placement.Flat) return;
             road.Follow(dt);
             sign.Follow(road);
-            sign.DrawOnTop(tunnel);
         }
 
         static RectTransform Layer(string name, Transform parent)
@@ -168,11 +170,16 @@ namespace LyricRide
             float w = word.Art.Text.Width, h = word.Art.Text.Height;
             word.Shadow = MakeQuad(glow, w, h, under);
             word.Glow = MakeQuad(glow, w, h, under);
+            if (inWorld)
+            {
+                word.GhostDim = MakeQuad(text, w, h, over);
+                word.GhostLit = MakeQuad(text, w, h, over);
+                word.GhostDim.Image.material = word.GhostLit.Image.material = sign.GhostMaterial;
+                FillAcross(word.GhostLit);
+            }
             word.Dim = MakeQuad(text, w, h, over);
             word.Lit = MakeQuad(text, w, h, over);
-            word.Lit.Image.type = Image.Type.Filled;
-            word.Lit.Image.fillMethod = Image.FillMethod.Horizontal;
-            word.Lit.Image.fillOrigin = 0;
+            FillAcross(word.Lit);
             if (inWorld)
             {
                 word.Shadow.Image.material = sign.DimMaterial;
@@ -181,6 +188,13 @@ namespace LyricRide
                 word.Lit.Image.material = sign.LitMaterial;
             }
             word.Art.Text.Bgra = word.Art.Glow.Bgra = null;
+        }
+
+        static void FillAcross(Quad quad)
+        {
+            quad.Image.type = Image.Type.Filled;
+            quad.Image.fillMethod = Image.FillMethod.Horizontal;
+            quad.Image.fillOrigin = 0;
         }
 
         static Sprite MakeSprite(Bitmap bitmap, WordView owner)
@@ -210,7 +224,7 @@ namespace LyricRide
             return new Quad { Object = o, Rect = rect, Image = image };
         }
 
-        static void Show(WordView word, Pose p, bool visible, float metres = 0f)
+        void Show(WordView word, Pose p, bool visible, float metres = 0f)
         {
             float ink = word.Art.InkWidth, width = word.Art.Text.Width;
             float scale = p.Scale * word.Fit;
@@ -220,7 +234,12 @@ namespace LyricRide
             Place(word.Glow, visible && p.Glow > 0.01f, p, scale, 0, 0, new Color(p.R, p.G, p.B, p.Alpha * p.Glow * 0.8f), metres);
             Place(word.Dim, visible && p.Fill < 1f, p, scale, 0, 0, new Color(1f, 1f, 1f, p.Alpha * (inWorld ? 0.6f : 0.8f)), metres);
             Place(word.Lit, visible && p.Fill > 0f, p, scale, 0, 0, new Color(p.R, p.G, p.B, p.Alpha), metres);
-            if (visible) word.Lit.Image.fillAmount = p.Fill >= 1f ? 1f : ((width - ink) / 2 + ink * p.Fill) / width;
+            float fill = p.Fill >= 1f ? 1f : ((width - ink) / 2 + ink * p.Fill) / width;
+            if (visible) word.Lit.Image.fillAmount = fill;
+            if (word.GhostDim == null) return;
+            Place(word.GhostDim, visible && p.Fill < 1f, p, scale, 0, 0, new Color(1f, 1f, 1f, p.Alpha * 0.6f * SeeThrough), metres);
+            Place(word.GhostLit, visible && p.Fill > 0f, p, scale, 0, 0, new Color(p.R, p.G, p.B, p.Alpha * SeeThrough), metres);
+            if (visible) word.GhostLit.Image.fillAmount = fill;
         }
 
         static void Place(Quad quad, bool visible, Pose p, float scale, float dx, float dy, Color color, float metres)
@@ -271,7 +290,7 @@ namespace LyricRide
 
         static void Destroy(WordView word)
         {
-            foreach (var quad in new[] { word.Shadow, word.Glow, word.Dim, word.Lit })
+            foreach (var quad in new[] { word.Shadow, word.Glow, word.GhostDim, word.GhostLit, word.Dim, word.Lit })
                 if (quad != null && quad.Object != null) Object.Destroy(quad.Object);
             foreach (var o in word.Owned) Object.Destroy(o);
             word.Owned.Clear();
