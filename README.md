@@ -8,7 +8,7 @@ Early version, tested on game version 1.0.2.
 
 1. Download the **Unity IL2CPP Windows x64** build of BepInEx 6 from [builds.bepinex.dev](https://builds.bepinex.dev/projects/bepinex_be) (build 788 or newer).
 2. Extract it next to `beatforspeed.exe`.
-3. Copy the `BepInEx` folder from the LyricRide zip into the same place.
+3. Download `LyricRide.zip` from [Releases](https://github.com/SleepyE5/LyricRide/releases) and copy its `BepInEx` folder into the same place.
 4. Start the game. The first launch takes a few minutes while BepInEx sets itself up.
 
 ## Keys
@@ -46,3 +46,7 @@ Run the game once with BepInEx first so the interop files exist.
 Word-timed lyrics from Unison and LastWave (AMLL TTML DB), line-timed lyrics from lrclib.
 
 LyricRide Sans is a renamed subset of [Inter](https://github.com/rsms/inter), under the SIL Open Font License.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The font keeps its own license in `assets/LyricRideSans-LICENSE.txt`.
