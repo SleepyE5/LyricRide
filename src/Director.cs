@@ -61,9 +61,6 @@ namespace LyricRide
             else if (songKey != "") Change(null);
 
             if (search != null && search.IsCompleted) FinishSearch();
-
-            float offset = (fromSpotify ? settings.SpotifyOffset.Value : settings.GameOffset.Value) / 1000f;
-            overlay.Draw(stage, hidden || !ride.Riding ? null : lines, clock.Now + offset, dt);
         }
 
         Song CurrentSong()
@@ -96,7 +93,15 @@ namespace LyricRide
             if (lines == null && fromSpotify && ride.Riding) overlay.Toast(settings.EnglishOnly.Value ? "No timed English lyrics for this song" : "No timed lyrics for this song");
         }
 
-        public void LateTick() => overlay?.FollowCamera(Time.unscaledDeltaTime);
+        // Drawn after the game has moved its camera, otherwise the text shakes.
+        public void LateTick()
+        {
+            if (overlay == null) return;
+            float dt = Time.unscaledDeltaTime;
+            overlay.FollowCamera(dt);
+            float offset = (fromSpotify ? settings.SpotifyOffset.Value : settings.GameOffset.Value) / 1000f;
+            overlay.Draw(stage, hidden || !ride.Riding ? null : lines, clock.Now + offset, dt);
+        }
 
         // Lets the settings file be edited while the game runs.
         void ReloadConfig()
@@ -111,7 +116,7 @@ namespace LyricRide
         void ApplyLook()
         {
             ReloadConfig();
-            overlay.SetWorld(settings.InWorld.Value && ride.Riding, settings.Glow.Value);
+            overlay.Place(ride.Riding ? settings.Placement.Value : Placement.Flat, settings.Glow.Value, settings.SceneLayer.Value);
             stage.Style = settings.Style.Value;
             stage.Palette = settings.Palette.Value;
             stage.Opacity = settings.Opacity.Value;
@@ -140,8 +145,8 @@ namespace LyricRide
                     overlay.Toast("Colour: " + settings.Palette.Value);
                     break;
                 case Hotkey.World:
-                    settings.InWorld.Value = !settings.InWorld.Value;
-                    overlay.Toast(settings.InWorld.Value ? "Lyrics in the world" : "Lyrics on the screen");
+                    settings.Placement.Value = (Placement)(((int)settings.Placement.Value + 1) % 3);
+                    overlay.Toast("Lyrics: " + settings.Placement.Value);
                     break;
                 case Hotkey.Later: Shift(-100); break;
                 case Hotkey.Earlier: Shift(100); break;

@@ -5,6 +5,7 @@ namespace LyricRide
 {
     public enum Style { Ride, Slam, Karaoke }
     public enum Palette { Gold, Neon }
+    public enum Placement { Flat, Road, Scene }
 
     public class WordBox { public float X, Y, Width, Height; }
 
@@ -89,7 +90,7 @@ namespace LyricRide
         // Distances for the in-world look, in metres ahead of the camera.
         public const float SignDistance = 22f, FarDistance = 75f, WaitDistance = 58f;
 
-        // Same idea as Ride, but the line really travels: it hangs over the road ahead, comes in on its cue and passes overhead.
+        // Same idea as the flat Ride, but the line really travels: it hangs over the road ahead, comes in on its cue and passes overhead.
         public bool WorldPose(IReadOnlyList<Line> lines, int li, int wi, WordBox box, float t, out Pose p)
         {
             bool visible = Pose(lines, li, wi, box, t, out p);

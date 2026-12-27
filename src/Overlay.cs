@@ -39,8 +39,10 @@ namespace LyricRide
         }
 
         readonly RectTransform back, front;
-        readonly WorldSign sign = new WorldSign();
-        bool world;
+        readonly RoadView road = new RoadView();
+        readonly SceneSign sign = new SceneSign();
+        Placement placement = Placement.Flat;
+        string setup = "";
         readonly Dictionary<int, LineView> views = new Dictionary<int, LineView>();
         List<Line> current;
         WordView toast;
@@ -60,19 +62,23 @@ namespace LyricRide
             front = Layer("Front", root.transform);
         }
 
-        public void SetWorld(bool on, float glow)
+        public void Place(Placement wanted, float glow, int layer)
         {
-            sign.Glow = glow;
-            on = on && sign.Ready();
-            if (on == world && !(world && sign.Lost)) return;
+            if (wanted != Placement.Flat && !road.Find()) wanted = Placement.Flat;
+            var next = wanted + "|" + (wanted == Placement.Scene ? glow + "|" + layer : "");
+            if (next == setup && (wanted != Placement.Scene || sign.Alive)) return;
             Clear();
-            world = on;
-            if (!on) sign.Remove();
+            sign.Remove();
+            if (wanted == Placement.Scene) sign.Build(road, glow, layer);
+            placement = wanted;
+            setup = next;
         }
 
         public void FollowCamera(float dt)
         {
-            if (world) sign.Follow(dt);
+            if (placement == Placement.Flat) return;
+            road.Follow(dt);
+            sign.Follow(road);
         }
 
         static RectTransform Layer(string name, Transform parent)
@@ -100,6 +106,7 @@ namespace LyricRide
         {
             DrawToast(stage, dt);
             if (lines != current) { Clear(); current = lines; }
+            if (placement != Placement.Flat && road.Camera == null) return;
             if (lines == null) return;
 
             int uploads = UploadsPerFrame;
@@ -112,13 +119,16 @@ namespace LyricRide
                     if (view != null) { Destroy(view); views.Remove(i); }
                     continue;
                 }
-                if (view == null) views[i] = view = Begin(lines[i], stage.FontPixels, world);
+                if (view == null) views[i] = view = Begin(lines[i], stage.FontPixels, placement != Placement.Flat);
                 if (!Ready(view, lines[i], stage, ref uploads)) continue;
                 for (int w = 0; w < view.Words.Length; w++)
                 {
                     Pose pose;
-                    bool visible = world ? stage.WorldPose(lines, i, w, view.Boxes[w], now, out pose) : stage.Pose(lines, i, w, view.Boxes[w], now, out pose);
-                    Show(view.Words[w], pose, visible, world ? sign.MetresPerPixel(stage.Height) : 0f);
+                    bool visible = placement == Placement.Flat
+                        ? stage.Pose(lines, i, w, view.Boxes[w], now, out pose)
+                        : stage.WorldPose(lines, i, w, view.Boxes[w], now, out pose);
+                    if (visible && placement == Placement.Road) visible = road.Project(ref pose, stage.Width, stage.Height);
+                    Show(view.Words[w], pose, visible, visible && placement == Placement.Scene ? road.MetresPerPixel(stage.Height) : 0f);
                 }
             }
         }
@@ -142,7 +152,7 @@ namespace LyricRide
             }
             while (view.Uploaded < view.Words.Length && uploads > 0)
             {
-                Upload(view.Words[view.Uploaded++], world);
+                Upload(view.Words[view.Uploaded++], placement == Placement.Scene);
                 uploads--;
             }
             return view.Uploaded == view.Words.Length;
@@ -193,6 +203,7 @@ namespace LyricRide
             var image = o.AddComponent(Il2CppType.Of<Image>()).Cast<Image>();
             image.sprite = sprite;
             image.raycastTarget = false;
+            o.layer = parent.gameObject.layer;
             o.SetActive(false);
             return new Quad { Object = o, Rect = rect, Image = image };
         }

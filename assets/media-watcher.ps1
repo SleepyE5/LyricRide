@@ -29,6 +29,10 @@ $settling = $false
 $lengthTrack = ''
 $lastLength = 0
 $lengthChanged = $null
+$anchorStamp = -1
+$anchorPosition = 0
+$anchorTime = [DateTimeOffset]::UtcNow
+$wasPlaying = $false
 
 # Live Audio plays the music back late. The delay is on the command line of its audio router.
 function Update-Delay {
@@ -56,14 +60,25 @@ while (Get-Process -Id $GameId -ErrorAction SilentlyContinue) {
             $info = Wait-Async ($session.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
             $line = $session.GetTimelineProperties()
             $status = [string]$session.GetPlaybackInfo().PlaybackStatus
-            $position = $line.Position.TotalMilliseconds
-            if ($status -eq 'Playing') {
-                $age = ([DateTimeOffset]::UtcNow - $line.LastUpdatedTime).TotalMilliseconds
-                if ($age -gt 0 -and $age -lt 3600000) { $position += $age }
-            }
+            $now = [DateTimeOffset]::UtcNow
             # A new title arrives before its position and length. Wait for them instead of using the last song's.
             $track = "$($info.Artist)|$($info.Title)"
             $stamp = $line.LastUpdatedTime.Ticks
+
+            # Spotify only reports its position now and then, and is slow to do it after a pause.
+            # Keep our own count between reports, and freeze or restart it the moment play state changes.
+            $playing = $status -eq 'Playing'
+            if ($stamp -ne $anchorStamp) {
+                $anchorStamp = $stamp
+                $anchorPosition = $line.Position.TotalMilliseconds
+                $anchorTime = $line.LastUpdatedTime
+                if (($now - $anchorTime).TotalHours -gt 1 -or $anchorTime -gt $now) { $anchorTime = $now }
+            }
+            elseif ($playing -ne $wasPlaying) {
+                if ($wasPlaying) { $anchorPosition += ($now - $anchorTime).TotalMilliseconds }
+                $anchorTime = $now
+            }
+            $wasPlaying = $playing
             if ($track -ne $lastTrack) {
                 $settling = $lastTrack -ne ''
                 $lastTrack = $track
@@ -74,7 +89,13 @@ while (Get-Process -Id $GameId -ErrorAction SilentlyContinue) {
             if ($settling) {
                 if ($stamp -eq $oldStamp -and $changed.ElapsedMilliseconds -lt 3000) { Start-Sleep -Milliseconds 150; continue }
                 $settling = $false
+                if ($stamp -eq $oldStamp) {
+                    $anchorPosition = 0
+                    $anchorTime = $now.AddMilliseconds(-$changed.ElapsedMilliseconds)
+                }
             }
+            $position = $anchorPosition
+            if ($playing) { $position += ($now - $anchorTime).TotalMilliseconds }
             $length = $line.EndTime.TotalMilliseconds
             # Sometimes it is the other way round and the length changes first, so give the title a moment.
             if ($track -eq $lengthTrack -and [Math]::Abs($length - $lastLength) -gt 1000) {

@@ -14,15 +14,17 @@ namespace LyricRide
         public ConfigEntry<Style> Style;
         public ConfigEntry<Palette> Palette;
         public ConfigEntry<float> Size, Opacity, Height, Glow;
-        public ConfigEntry<int> SpotifyOffset, GameOffset;
+        public ConfigEntry<int> SpotifyOffset, GameOffset, SceneLayer;
         public ConfigEntry<string> Font;
-        public ConfigEntry<bool> InWorld, Online, EnglishOnly;
+        public ConfigEntry<Placement> Placement;
+        public ConfigEntry<bool> Online, EnglishOnly;
 
         public Settings(ConfigFile file)
         {
             Style = file.Bind("Look", "Style", LyricRide.Style.Ride, "Ride, Slam or Karaoke. Ctrl+K switches in game.");
-            InWorld = file.Bind("Look", "InWorld", true, "Hang the lyrics over the road inside the game. Off draws them flat on the screen. Ctrl+O switches in game.");
-            Glow = file.Bind("Look", "Glow", 2.2f, new ConfigDescription("Brightness of sung words in the world.", new AcceptableValueRange<float>(1f, 8f)));
+            Placement = file.Bind("Look", "Placement", LyricRide.Placement.Road, "Road hangs the lyrics over the road, Flat pins them to the screen, Scene is experimental. Ctrl+O switches in game.");
+            SceneLayer = file.Bind("Look", "SceneLayer", 0, "Unity layer used by the experimental Scene placement.");
+            Glow = file.Bind("Look", "Glow", 2.2f, new ConfigDescription("Brightness of sung words in the Scene placement.", new AcceptableValueRange<float>(1f, 8f)));
             Palette = file.Bind("Look", "Palette", LyricRide.Palette.Gold, "Gold matches the combo counter. Neon changes colour every line.");
             Size = file.Bind("Look", "Size", 1f, new ConfigDescription("Text size.", new AcceptableValueRange<float>(0.5f, 2f)));
             Opacity = file.Bind("Look", "Opacity", 1f, new ConfigDescription("Text opacity.", new AcceptableValueRange<float>(0.1f, 1f)));
@@ -35,7 +37,7 @@ namespace LyricRide
         }
     }
 
-    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.4.0")]
+    [BepInPlugin("sleepye5.lyricride", "LyricRide", "0.5.0")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource Logger;

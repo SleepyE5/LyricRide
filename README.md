@@ -18,7 +18,7 @@ Early version, tested on game version 1.0.2.
 | Ctrl+L | Lyrics on or off |
 | Ctrl+K | Switch style: Ride, Slam, Karaoke |
 | Ctrl+J | Gold or neon colours |
-| Ctrl+O | Lyrics in the world or flat on the screen |
+| Ctrl+O | Lyrics over the road, flat on the screen, or in the scene (experimental) |
 | Ctrl+Left / Right | Lyrics later or earlier by 100 ms |
 
 Size, height, glow, opacity and font are in `BepInEx/config/sleepye5.lyricride.cfg`, and changes apply while the game runs.
